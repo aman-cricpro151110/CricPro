@@ -4,7 +4,8 @@
 def test_landing_page_is_public(client):
     response = client.get("/")
     assert response.status_code == 200
-    assert b"Get started with Google" in response.data
+    assert b"Get started free" in response.data
+    assert b"Sign up" in response.data
 
 
 def test_landing_redirects_signed_in_users_to_dashboard(client, sign_in):
@@ -36,7 +37,7 @@ def test_login_page_renders_content(client):
 
 def test_pages_use_no_inline_scripts_or_styles(client, sign_in):
     """The Content-Security-Policy blocks inline code, so templates must not use it."""
-    public_pages = ["/", "/auth/login"]
+    public_pages = ["/", "/auth/login", "/auth/signup"]
     for url in public_pages:
         html = client.get(url).get_data(as_text=True)
         assert "<script>" not in html

@@ -38,7 +38,7 @@
       {% endif %}
       <span class="user-chip-text">
         <strong>{{ current_user.name }}</strong>
-        <small>{{ current_user.email }}</small>
+        <small>{{ current_user.contact }}</small>
       </span>
     </a>
     <form method="post" action="{{ url_for('auth.logout') }}">

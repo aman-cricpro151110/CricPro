@@ -1,86 +1,168 @@
 {% extends "base.html" %}
 {% from "components/icons.html" import icon %}
 {% block title %}CricPro · Score, manage and analyse cricket{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/landing.js') }}" defer></script>{% endblock %}
 
 {% block public_content %}
 <div class="landing">
-  <header class="landing-nav">
-    <a class="landing-brand" href="{{ url_for('dashboard.landing') }}">
-      <span class="brand-mark brand-mark-green">{{ icon('ball', 22) }}</span> CricPro
-    </a>
-    <a class="btn btn-primary" href="{{ url_for('auth.login') }}">Sign in</a>
+  <header class="landing-bar">
+    <div class="landing-nav">
+      <a class="landing-brand" href="{{ url_for('dashboard.landing') }}">
+        <span class="brand-mark brand-mark-green">{{ icon('ball', 22) }}</span> CricPro
+      </a>
+      <nav class="landing-links" aria-label="Page sections">
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+      </nav>
+      <div class="landing-actions">
+        {% include "components/theme_toggle.html" %}
+        <a class="btn btn-outline-dark" href="{{ url_for('auth.login') }}">Sign in</a>
+        <a class="btn btn-primary" href="{{ url_for('auth.signup') }}">Sign up</a>
+      </div>
+    </div>
   </header>
 
-  <section class="landing-hero">
-    <div>
-      <p class="eyebrow">Cricket scoring and analytics</p>
-      <h1>Score every ball. <span class="accent">Understand every match.</span></h1>
-      <p class="lead">CricPro is your complete cricket companion: live ball-by-ball scoring,
-         player statistics and deep analysis, all stored privately on your own device.</p>
-      <div class="landing-cta">
-        <a class="btn btn-primary btn-lg" href="{{ url_for('auth.login') }}">Get started with Google</a>
-        <a class="btn btn-outline-dark btn-lg" href="#features">See features</a>
-      </div>
-      <p class="fine">Free to use. We never see your Google password.</p>
-    </div>
-    <div class="landing-art" aria-hidden="true">
-      <div class="score-card">
-        <p class="score-teams">Falcons <small>vs</small> Titans</p>
-        <p class="score-main">142/4 <small>(16.2 ov)</small></p>
-        <p class="score-meta">CRR 8.69 &middot; Target 168</p>
-        <div class="score-balls">
-          <span>1</span><span>4</span><span>0</span><span>W</span><span>6</span><span>2</span>
+  <div class="hero-wrap">
+    <section class="wrap landing-hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Cricket scoring and analytics</p>
+        <h1>Score every ball. <span class="accent">Understand every match.</span></h1>
+        <p class="lead">CricPro is your complete cricket companion: live ball-by-ball scoring,
+           player statistics and deep analysis, all stored privately on your own device.</p>
+        <div class="landing-cta">
+          <a class="btn btn-primary btn-lg" href="{{ url_for('auth.signup') }}">Get started free</a>
+          <a class="btn btn-outline-dark btn-lg" href="#features">See features</a>
         </div>
+        <p class="fine">Sign up with a username, or continue with Google.</p>
       </div>
-    </div>
-  </section>
 
-  <section class="landing-section" id="features">
-    <h2>Everything you need for the game</h2>
+      <div class="landing-art">
+        <div class="card-stack" data-card-stack tabindex="0" role="button"
+             aria-label="CricPro previews. Press to see the next card.">
+
+          <article class="stack-card stack-green" data-pos="0">
+            <p class="stack-label"><span class="live-dot"></span> Live &middot; T20</p>
+            <p class="score-teams">Falcons <small>vs</small> Titans</p>
+            <p class="score-main">142/4 <small>(16.2 ov)</small></p>
+            <p class="score-meta">CRR 8.69 &middot; Target 168 &middot; Need 26 from 22</p>
+            <div class="score-balls">
+              <span>1</span><span>4</span><span>0</span><span class="is-w">W</span><span>6</span><span>2</span>
+            </div>
+          </article>
+
+          <article class="stack-card stack-blue" data-pos="1">
+            <p class="stack-label">Player stats</p>
+            <div class="player-row">
+              <span class="player-avatar">AM</span>
+              <div><strong>Arjun Mehta</strong><small>Right-hand bat &middot; Opener</small></div>
+            </div>
+            <p class="score-main">78 <small>(46)</small></p>
+            <div class="mini-stats">
+              <div><b>169.6</b><span>Strike rate</span></div>
+              <div><b>7</b><span>Fours</span></div>
+              <div><b>4</b><span>Sixes</span></div>
+              <div><b>41%</b><span>Boundary</span></div>
+            </div>
+          </article>
+
+          <article class="stack-card stack-amber" data-pos="2">
+            <p class="stack-label">Manhattan &middot; runs per over</p>
+            <svg class="chart" viewBox="0 0 240 110" role="img" aria-label="Runs per over bar chart">
+              <path d="M0 105h240" stroke="rgba(255,255,255,0.45)" stroke-width="1.5"/>
+              <g fill="rgba(255,255,255,0.9)">
+                <rect x="8" y="75" width="18" height="30" rx="3"/>
+                <rect x="37" y="53" width="18" height="52" rx="3"/>
+                <rect x="66" y="65" width="18" height="40" rx="3"/>
+                <rect x="95" y="31" width="18" height="74" rx="3"/>
+                <rect x="124" y="79" width="18" height="26" rx="3"/>
+                <rect x="153" y="43" width="18" height="62" rx="3"/>
+                <rect x="182" y="17" width="18" height="88" rx="3"/>
+                <rect x="211" y="59" width="18" height="46" rx="3"/>
+              </g>
+              <g fill="#ff5a4d">
+                <circle cx="104" cy="22" r="5"/>
+                <circle cx="191" cy="8" r="5"/>
+              </g>
+            </svg>
+            <p class="score-meta">Spot the big overs and the wickets at a glance</p>
+          </article>
+
+          <article class="stack-card stack-teal" data-pos="3">
+            <p class="stack-label">Win probability</p>
+            <p class="score-main">68% <small>Falcons</small></p>
+            <svg class="chart" viewBox="0 0 240 90" role="img" aria-label="Win probability line chart">
+              <path d="M0 45h240" stroke="rgba(255,255,255,0.45)" stroke-dasharray="4 4"/>
+              <polygon points="0,58 30,52 60,60 90,42 120,47 150,28 180,34 210,16 240,12 240,90 0,90"
+                       fill="rgba(255,255,255,0.18)"/>
+              <polyline points="0,58 30,52 60,60 90,42 120,47 150,28 180,34 210,16 240,12"
+                        fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"
+                        stroke-linecap="round"/>
+            </svg>
+            <p class="score-meta">Updates ball by ball as the match swings</p>
+          </article>
+        </div>
+
+        <div class="stack-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <p class="stack-hint">{{ icon('arrow-right', 16) }} Tap the card to see more</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="wrap landing-section" id="features">
+    <h2 class="reveal">Everything you need for the game</h2>
     <div class="feature-grid">
-      <article class="feature">
+      <article class="feature reveal">
         <span class="feature-icon">{{ icon('activity', 24) }}</span>
         <h3>Live scoring</h3>
         <p>Ball-by-ball entry with undo, extras, all dismissal types and a live scoreboard.</p>
       </article>
-      <article class="feature">
+      <article class="feature reveal">
         <span class="feature-icon">{{ icon('chart', 24) }}</span>
         <h3>Player statistics</h3>
         <p>Career and match stats for batting, bowling and fielding, with leaderboards.</p>
       </article>
-      <article class="feature">
+      <article class="feature reveal">
         <span class="feature-icon">{{ icon('target', 24) }}</span>
         <h3>Advanced analysis</h3>
         <p>Wagon wheels, pitch maps, phase analysis, partnerships and win probability.</p>
       </article>
-      <article class="feature">
+      <article class="feature reveal">
         <span class="feature-icon">{{ icon('trophy', 24) }}</span>
         <h3>Teams and tournaments</h3>
         <p>Manage squads, fixtures, points tables and net run rate.</p>
       </article>
-      <article class="feature">
+      <article class="feature reveal">
         <span class="feature-icon">{{ icon('device', 24) }}</span>
         <h3>Works offline</h3>
-        <p>Scoring and stats run on your device. Only sign-in needs the internet.</p>
+        <p>Scoring and stats run on your device. Only Google sign-in needs the internet.</p>
       </article>
-      <article class="feature">
+      <article class="feature reveal">
         <span class="feature-icon">{{ icon('shield-check', 24) }}</span>
         <h3>Private by design</h3>
-        <p>Every Google account has its own separate data, stored locally.</p>
+        <p>Every account has its own separate data, stored locally on your device.</p>
       </article>
     </div>
   </section>
 
-  <section class="landing-section">
-    <h2>How it works</h2>
+  <section class="wrap landing-section" id="how">
+    <h2 class="reveal">How it works</h2>
     <ol class="steps">
-      <li><strong>Sign in</strong><span>Use your Google account. No passwords to remember.</span></li>
-      <li><strong>Set up</strong><span>Add your teams and players, then start a match.</span></li>
-      <li><strong>Score and analyse</strong><span>Score live, then explore stats and charts.</span></li>
+      <li class="reveal"><strong>Create an account</strong><span>Use a username and password, or your Google account.</span></li>
+      <li class="reveal"><strong>Set up</strong><span>Add your teams and players, then start a match.</span></li>
+      <li class="reveal"><strong>Score and analyse</strong><span>Score live, then explore stats and charts.</span></li>
     </ol>
   </section>
 
-  <footer class="landing-foot">
+  <section class="wrap">
+    <div class="cta-band reveal">
+      <h2>Ready to score your first match?</h2>
+      <p>It takes less than a minute to get started.</p>
+      <a class="btn btn-light btn-lg" href="{{ url_for('auth.signup') }}">Create your free account</a>
+    </div>
+  </section>
+
+  <footer class="wrap landing-foot">
     <p>&copy; CricPro. Your data stays on your device.</p>
   </footer>
 </div>

@@ -1,0 +1,85 @@
+{% extends "auth/base_auth.html" %}
+{% from "components/icons.html" import icon %}
+{% block title %}Sign up · CricPro{% endblock %}
+{% block brand_title %}Start scoring like a pro{% endblock %}
+{% block brand_text %}Create your free account and build your teams, track every ball and see the game in numbers.{% endblock %}
+
+{% block form %}
+<div class="auth-tabs">
+  <a href="{{ url_for('auth.login') }}">Sign in</a>
+  <a class="is-active" href="{{ url_for('auth.signup') }}">Sign up</a>
+</div>
+
+<h2>Create your account</h2>
+<p class="muted">It takes less than a minute.</p>
+
+<a class="btn btn-google btn-block" href="{{ url_for('auth.google_login') }}">
+  <span class="google-g">G</span> Sign up with Google
+</a>
+<div class="divider"><span>or create a username</span></div>
+
+<form method="post" action="{{ url_for('auth.signup') }}" class="form" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="field {% if errors.full_name %}has-error{% endif %}">
+    <label for="full_name">Full name</label>
+    <div class="input-wrap">
+      <span class="input-icon">{{ icon('user', 18) }}</span>
+      <input id="full_name" name="full_name" type="text" autocomplete="name" required autofocus
+             maxlength="100" value="{{ form.full_name }}" placeholder="e.g. Rohan Verma">
+    </div>
+    {% if errors.full_name %}<p class="field-error">{{ errors.full_name }}</p>{% endif %}
+  </div>
+
+  <div class="field {% if errors.username %}has-error{% endif %}">
+    <label for="username">Username</label>
+    <div class="input-wrap">
+      <span class="input-icon">{{ icon('at', 18) }}</span>
+      <input id="username" name="username" type="text" autocomplete="username"
+             autocapitalize="none" spellcheck="false" required maxlength="30"
+             value="{{ form.username }}" placeholder="rohan_v">
+    </div>
+    {% if errors.username %}
+      <p class="field-error">{{ errors.username }}</p>
+    {% else %}
+      <p class="field-hint">Letters, numbers and underscores. You will use this to sign in.</p>
+    {% endif %}
+  </div>
+
+  <div class="field {% if errors.password %}has-error{% endif %}">
+    <label for="password">Password</label>
+    <div class="input-wrap">
+      <span class="input-icon">{{ icon('lock', 18) }}</span>
+      <input id="password" name="password" type="password" autocomplete="new-password"
+             required placeholder="At least 8 characters">
+      <button type="button" class="reveal-btn" data-toggle-password="password" aria-label="Show password">
+        <span class="eye-on">{{ icon('eye', 18) }}</span><span class="eye-off">{{ icon('eye-off', 18) }}</span>
+      </button>
+    </div>
+    {% if errors.password %}<p class="field-error">{{ errors.password }}</p>{% endif %}
+    <div class="meter" data-strength-meter="password" data-level="0" aria-live="polite">
+      <div class="meter-bars"><span></span><span></span><span></span><span></span></div>
+      <p class="meter-label">Use 8+ characters. Mix letters, numbers and symbols.</p>
+    </div>
+  </div>
+
+  <div class="field {% if errors.confirm %}has-error{% endif %}">
+    <label for="confirm">Confirm password</label>
+    <div class="input-wrap">
+      <span class="input-icon">{{ icon('lock', 18) }}</span>
+      <input id="confirm" name="confirm" type="password" autocomplete="new-password" required
+             data-match-with="password" placeholder="Repeat your password">
+    </div>
+    {% if errors.confirm %}<p class="field-error">{{ errors.confirm }}</p>{% endif %}
+    <p class="field-hint" data-match-hint hidden></p>
+  </div>
+
+  <button class="btn btn-primary btn-block btn-lg" type="submit">Create account</button>
+</form>
+
+<p class="fine-print">{{ icon('shield-check', 16) }}
+  <span>Your data stays on this device and passwords are stored only as one-way hashes.
+  We do not collect an email, so there is no password reset. Keep your password safe.</span></p>
+
+<p class="auth-switch">Already have an account? <a class="link" href="{{ url_for('auth.login') }}">Sign in</a></p>
+{% endblock %}

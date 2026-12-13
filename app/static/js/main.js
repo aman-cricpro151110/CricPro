@@ -1,12 +1,9 @@
-// Mobile sidebar: open, close, and Escape key.
 (function () {
   "use strict";
-  const body = document.body;
+  var body = document.body;
 
-  function setOpen(open) {
-    body.classList.toggle("sidebar-open", open);
-  }
-
+  // Mobile sidebar
+  function setOpen(open) { body.classList.toggle("sidebar-open", open); }
   document.querySelectorAll("[data-sidebar-open]").forEach(function (el) {
     el.addEventListener("click", function () { setOpen(true); });
   });
@@ -17,7 +14,17 @@
     if (event.key === "Escape") { setOpen(false); }
   });
 
-  // Flash messages fade out after a few seconds.
+  // Dark / light toggle
+  document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var root = document.documentElement;
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("cricpro-theme", next); } catch (e) { /* ignore */ }
+    });
+  });
+
+  // Flash messages fade out
   document.querySelectorAll(".flash-success, .flash-info").forEach(function (el) {
     setTimeout(function () { el.classList.add("is-hidden"); }, 5000);
   });

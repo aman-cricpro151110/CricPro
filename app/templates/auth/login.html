@@ -1,30 +1,55 @@
-{% extends "base.html" %}
+{% extends "auth/base_auth.html" %}
 {% from "components/icons.html" import icon %}
 {% block title %}Sign in · CricPro{% endblock %}
+{% block brand_title %}Welcome back to the crease{% endblock %}
+{% block brand_text %}Pick up where you left off: your teams, players and match history are waiting.{% endblock %}
 
-{% block public_content %}
-<div class="login">
-  <section class="login-brand">
-    <p class="login-logo"><span class="brand-mark">{{ icon('ball', 26) }}</span> CricPro</p>
-    <h1>Score. Manage. Analyse.</h1>
-    <p class="login-lead">The complete cricket companion: live ball-by-ball scoring, player
-       statistics and deep match analysis.</p>
-    <ul class="login-features">
-      <li>{{ icon('activity', 20) }} Live scoring with undo and full scorecards</li>
-      <li>{{ icon('chart', 20) }} Career stats, wagon wheels and phase analysis</li>
-      <li>{{ icon('device', 20) }} Works offline, and your data stays on your device</li>
-    </ul>
-  </section>
-
-  <section class="login-card">
-    <h2>Welcome</h2>
-    <p class="muted">Sign in with your Google account to open your private workspace.</p>
-    <a class="btn btn-google btn-block"
-       href="{{ url_for('auth.google_login', next=next_url) }}">
-      <span class="google-g">G</span> Continue with Google
-    </a>
-    <p class="login-fine">{{ icon('shield-check', 16) }} We never see your Google password. Each account has its own separate data.</p>
-    <a class="back-link" href="{{ url_for('dashboard.landing') }}">&larr; Back to home</a>
-  </section>
+{% block form %}
+<div class="auth-tabs">
+  <a class="is-active" href="{{ url_for('auth.login') }}">Sign in</a>
+  <a href="{{ url_for('auth.signup') }}">Sign up</a>
 </div>
+
+<h2>Sign in</h2>
+<p class="muted">Enter your details to open your workspace.</p>
+
+<a class="btn btn-google btn-block" href="{{ url_for('auth.google_login', next=next_url) }}">
+  <span class="google-g">G</span> Continue with Google
+</a>
+<div class="divider"><span>or use your username</span></div>
+
+{% if error %}
+  <div class="form-alert" role="alert">{{ icon('alert', 18) }} <span>{{ error }}</span></div>
+{% endif %}
+
+<form method="post" action="{{ url_for('auth.login') }}" class="form" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+
+  <div class="field">
+    <label for="username">Username</label>
+    <div class="input-wrap">
+      <span class="input-icon">{{ icon('at', 18) }}</span>
+      <input id="username" name="username" type="text" autocomplete="username"
+             autocapitalize="none" spellcheck="false" required autofocus
+             value="{{ username or '' }}" placeholder="your_username">
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="password">Password</label>
+    <div class="input-wrap">
+      <span class="input-icon">{{ icon('lock', 18) }}</span>
+      <input id="password" name="password" type="password" autocomplete="current-password"
+             required placeholder="Your password">
+      <button type="button" class="reveal-btn" data-toggle-password="password" aria-label="Show password">
+        <span class="eye-on">{{ icon('eye', 18) }}</span><span class="eye-off">{{ icon('eye-off', 18) }}</span>
+      </button>
+    </div>
+  </div>
+
+  <button class="btn btn-primary btn-block btn-lg" type="submit">Sign in</button>
+</form>
+
+<p class="auth-switch">New to CricPro? <a class="link" href="{{ url_for('auth.signup') }}">Create an account</a></p>
 {% endblock %}

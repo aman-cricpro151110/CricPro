@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>{% endblock %}
+
+{% block public_content %}
+<div class="auth">
+  <section class="auth-brand">
+    <span class="orb orb-1"></span><span class="orb orb-2"></span><span class="orb orb-3"></span>
+
+    <svg class="field-art" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+      <circle cx="200" cy="200" r="190"/>
+      <circle cx="200" cy="200" r="128" class="dash"/>
+      <rect x="182" y="120" width="36" height="160" rx="4"/>
+      <path d="M182 150h36M182 250h36"/>
+      <path d="M192 120v-10M200 120v-10M208 120v-10M192 280v10M200 280v10M208 280v10"/>
+    </svg>
+
+    <a class="auth-logo" href="{{ url_for('dashboard.landing') }}">
+      <span class="brand-mark">{{ icon('ball', 24) }}</span> CricPro
+    </a>
+
+    <div class="auth-copy">
+      <p class="auth-eyebrow">Cricket scoring &amp; analytics</p>
+      <h1>{% block brand_title %}{% endblock %}</h1>
+      <p class="auth-lead">{% block brand_text %}{% endblock %}</p>
+    </div>
+
+    <div class="showcase" aria-hidden="true">
+      <div class="glass-card glass-main">
+        <p class="glass-top">
+          <span class="live-dot"></span> LIVE &middot; T20
+          <span class="glass-teams">Falcons v Titans</span>
+        </p>
+        <p class="glass-score">142/4 <small>16.2 ov</small></p>
+        <div class="bar"><i></i></div>
+        <div class="glass-meta">
+          <span><b>8.69</b> CRR</span>
+          <span><b>168</b> Target</span>
+          <span><b>26</b> off 22</span>
+        </div>
+        <div class="ball-chips">
+          <span>1</span><span>4</span><span>0</span><span class="is-w">W</span><span>6</span><span>2</span>
+        </div>
+      </div>
+
+      <div class="glass-card glass-mini">
+        <span class="mini-avatar">AM</span>
+        <div class="mini-body">
+          <strong>Arjun Mehta</strong>
+          <small>78 (46) &middot; SR 169.6</small>
+        </div>
+        <span class="mini-badge">{{ icon('trophy', 16) }}</span>
+      </div>
+    </div>
+
+    <ul class="chip-row">
+      <li>{{ icon('activity', 16) }} Live scoring</li>
+      <li>{{ icon('chart', 16) }} Player stats</li>
+      <li>{{ icon('target', 16) }} Wagon wheels</li>
+      <li>{{ icon('device', 16) }} Works offline</li>
+      <li>{{ icon('shield-check', 16) }} Private</li>
+    </ul>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-top">
+      <a class="back-link" href="{{ url_for('dashboard.landing') }}">{{ icon('arrow-left', 16) }} Back to home</a>
+      {% include "components/theme_toggle.html" %}
+    </div>
+    <div class="auth-form-wrap">
+      {% block form %}{% endblock %}
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,4 +1,4 @@
-"""Authentication routes: Google sign-in, callback and logout."""
+"""Authentication routes: Google sign-in, username/password, signup and logout."""
 import requests
 from authlib.integrations.flask_client import OAuthError
 from flask import (
@@ -14,18 +14,85 @@ from flask import (
 from flask_login import current_user, login_required, login_user, logout_user
 
 from app.extensions import limiter, oauth
-from app.services.auth_service import AuthError, find_or_create_user, record_audit
+from app.services.auth_service import (
+    AuthError,
+    ValidationError,
+    authenticate_local,
+    find_or_create_user,
+    record_audit,
+    register_local_user,
+)
 from app.utils.security import is_safe_redirect_url
 
 bp = Blueprint("auth", __name__)
 
 
-@bp.get("/login")
+def _finish_login(user, message: str, next_url: str | None = None):
+    """Start a fresh session (prevents session fixation) and redirect."""
+    session.clear()
+    login_user(user, remember=True)
+    session.permanent = True
+    flash(message, "success")
+    if is_safe_redirect_url(next_url):
+        return redirect(next_url)
+    return redirect(url_for("dashboard.index"))
+
+
+@bp.route("/login", methods=["GET", "POST"])
+@limiter.limit("10 per minute", methods=["POST"])
 def login():
-    """Login page with the 'Sign in with Google' button."""
+    """Sign in with a username and password (or choose Google)."""
     if current_user.is_authenticated:
         return redirect(url_for("dashboard.index"))
-    return render_template("auth/login.html", next_url=request.args.get("next"))
+
+    next_url = request.values.get("next")
+    if not is_safe_redirect_url(next_url):
+        next_url = None
+
+    if request.method == "POST":
+        username = request.form.get("username", "")
+        try:
+            user = authenticate_local(
+                username, request.form.get("password", ""), ip_address=request.remote_addr
+            )
+        except AuthError as exc:
+            return (
+                render_template(
+                    "auth/login.html", next_url=next_url, username=username, error=str(exc)
+                ),
+                401,
+            )
+        return _finish_login(user, f"Welcome back, {user.name}.", next_url)
+
+    return render_template("auth/login.html", next_url=next_url, username="", error=None)
+
+
+@bp.route("/signup", methods=["GET", "POST"])
+@limiter.limit("20 per hour", methods=["POST"])
+def signup():
+    """Create a username/password account."""
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard.index"))
+
+    form = {"full_name": "", "username": ""}
+    if request.method == "POST":
+        form = {
+            "full_name": request.form.get("full_name", "").strip(),
+            "username": request.form.get("username", "").strip(),
+        }
+        try:
+            user = register_local_user(
+                form["full_name"],
+                form["username"],
+                request.form.get("password", ""),
+                request.form.get("confirm", ""),
+                ip_address=request.remote_addr,
+            )
+        except ValidationError as exc:
+            return render_template("auth/signup.html", form=form, errors=exc.errors), 400
+        return _finish_login(user, f"Welcome to CricPro, {user.name}!")
+
+    return render_template("auth/signup.html", form=form, errors={})
 
 
 @bp.get("/google/login")
@@ -64,16 +131,9 @@ def google_callback():
         flash(str(exc), "error")
         return redirect(url_for("auth.login"))
 
-    # Fresh session after login (prevents session fixation)
     next_url = session.pop("login_next", None)
-    session.clear()
-    login_user(user, remember=True)
-    session.permanent = True
-
-    flash(f"Welcome, {user.name}!" if created else f"Welcome back, {user.name}.", "success")
-    if is_safe_redirect_url(next_url):
-        return redirect(next_url)
-    return redirect(url_for("dashboard.index"))
+    message = f"Welcome, {user.name}!" if created else f"Welcome back, {user.name}."
+    return _finish_login(user, message, next_url)
 
 
 @bp.post("/logout")

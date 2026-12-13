@@ -276,3 +276,40 @@ body.sidebar-open .scrim { opacity: 1; pointer-events: auto; }
 .table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
 .table th, .table td { text-align: left; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); }
 .table th { color: var(--muted); font-weight: 600; }
+
+/* ---------- Shared additions ---------- */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.btn-primary { background: var(--green-700); color: #fff; }
+.btn-primary:hover { background: var(--green-800); }
+.btn-outline-dark { color: var(--green-800); border-color: #b9ccc0; background: var(--surface); }
+.btn-outline-dark:hover { background: var(--green-100); }
+.btn-lg { padding: 0.85rem 1.5rem; font-size: 1.05rem; }
+
+.live-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff4d3d;
+  animation: pulse 1.6s infinite;
+}
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 77, 61, 0.6); }
+  70% { box-shadow: 0 0 0 8px rgba(255, 77, 61, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 77, 61, 0); }
+}
+
+/* Flash messages on public pages float as a toast */
+.public-shell .public-main > .flash {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  width: calc(100% - 2rem);
+  max-width: 440px;
+  margin: 0;
+  box-shadow: var(--shadow);
+}
