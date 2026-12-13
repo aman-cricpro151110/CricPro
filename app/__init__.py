@@ -1,0 +1,54 @@
+"""CricPro application factory."""
+import logging
+import os
+from logging.handlers import RotatingFileHandler
+
+from flask import Flask
+
+from app.extensions import csrf, db, limiter, login_manager, migrate
+from app.utils.security import apply_security_headers, load_or_create_secret_key
+from config import CONFIG_MAP
+
+
+def create_app(config_name: str | None = None) -> Flask:
+    config_name = config_name or os.environ.get("CRICPRO_ENV", "development")
+    config_class = CONFIG_MAP[config_name]
+
+    app = Flask(__name__, instance_path=str(config_class.DATA_DIR))
+    app.config.from_object(config_class)
+
+    # Data folder and secret key
+    config_class.DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if not app.config.get("SECRET_KEY"):
+        app.config["SECRET_KEY"] = load_or_create_secret_key(config_class.DATA_DIR)
+
+    # Extensions
+    db.init_app(app)
+    migrate.init_app(app, db)
+    login_manager.init_app(app)
+    csrf.init_app(app)
+    limiter.init_app(app)
+
+    # Models are imported in Step 2 so Alembic can see them.
+
+    # Blueprints
+    from app.blueprints.dashboard.routes import bp as dashboard_bp
+
+    app.register_blueprint(dashboard_bp)
+
+    # Security headers on every response
+    app.after_request(apply_security_headers)
+
+    _configure_logging(app)
+    return app
+
+
+def _configure_logging(app: Flask) -> None:
+    if app.testing:
+        return
+    log_file = app.config["DATA_DIR"] / "cricpro.log"
+    handler = RotatingFileHandler(log_file, maxBytes=1_000_000, backupCount=3, encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    handler.setLevel(logging.INFO)
+    app.logger.addHandler(handler)
+    app.logger.setLevel(logging.INFO)
