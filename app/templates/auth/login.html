@@ -1,11 +1,30 @@
 {% extends "base.html" %}
+{% from "components/icons.html" import icon %}
 {% block title %}Sign in · CricPro{% endblock %}
-{% block content %}
-<section class="card card-narrow">
-  <h1>Welcome to CricPro</h1>
-  <p class="muted">Score, manage and analyse cricket matches. Sign in with your Google account.
-     Your data stays on this device and is private to your account.</p>
-  <a class="btn btn-primary btn-block"
-     href="{{ url_for('auth.google_login', next=next_url) }}">Sign in with Google</a>
-</section>
+
+{% block public_content %}
+<div class="login">
+  <section class="login-brand">
+    <p class="login-logo"><span class="brand-mark">{{ icon('ball', 26) }}</span> CricPro</p>
+    <h1>Score. Manage. Analyse.</h1>
+    <p class="login-lead">The complete cricket companion: live ball-by-ball scoring, player
+       statistics and deep match analysis.</p>
+    <ul class="login-features">
+      <li>{{ icon('activity', 20) }} Live scoring with undo and full scorecards</li>
+      <li>{{ icon('chart', 20) }} Career stats, wagon wheels and phase analysis</li>
+      <li>{{ icon('device', 20) }} Works offline, and your data stays on your device</li>
+    </ul>
+  </section>
+
+  <section class="login-card">
+    <h2>Welcome</h2>
+    <p class="muted">Sign in with your Google account to open your private workspace.</p>
+    <a class="btn btn-google btn-block"
+       href="{{ url_for('auth.google_login', next=next_url) }}">
+      <span class="google-g">G</span> Continue with Google
+    </a>
+    <p class="login-fine">{{ icon('shield-check', 16) }} We never see your Google password. Each account has its own separate data.</p>
+    <a class="back-link" href="{{ url_for('dashboard.landing') }}">&larr; Back to home</a>
+  </section>
+</div>
 {% endblock %}

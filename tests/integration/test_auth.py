@@ -14,7 +14,7 @@ def _actions():
 
 
 def test_dashboard_requires_login(client):
-    response = client.get("/")
+    response = client.get("/dashboard")
     assert response.status_code == 302
     assert "/auth/login" in response.headers["Location"]
 
@@ -32,7 +32,7 @@ def test_first_login_creates_user_and_audit_entries(app, client, sign_in):
         assert users[0].email == "alice@example.com"
         assert users[0].last_login_at is not None
         assert _actions() == ["user_created", "login_success"]
-    assert client.get("/").status_code == 200
+    assert client.get("/dashboard").status_code == 200
 
 
 def test_second_login_does_not_create_a_duplicate(app, client, sign_in):
@@ -57,7 +57,7 @@ def test_unverified_email_is_rejected(app, client, sign_in):
     with app.app_context():
         assert _users() == []
         assert "login_failed" in _actions()
-    assert client.get("/").status_code == 302
+    assert client.get("/dashboard").status_code == 302
 
 
 def test_missing_google_id_is_rejected(app, client, sign_in):
@@ -97,24 +97,24 @@ def test_deactivated_account_cannot_sign_in(app, client, sign_in):
     assert "/auth/login" in response.headers["Location"]
     with app.app_context():
         assert "login_blocked" in _actions()
-    assert client.get("/").status_code == 302
+    assert client.get("/dashboard").status_code == 302
 
 
 def test_deactivating_an_account_ends_an_open_session(app, client, sign_in):
     sign_in(client)
-    assert client.get("/").status_code == 200
+    assert client.get("/dashboard").status_code == 200
     with app.app_context():
         user = _users()[0]
         user.is_active = False
         db.session.commit()
-    assert client.get("/").status_code == 302
+    assert client.get("/dashboard").status_code == 302
 
 
 def test_logout_ends_the_session(app, client, sign_in):
     sign_in(client)
     response = client.post("/auth/logout")
     assert response.status_code == 302
-    assert client.get("/").status_code == 302
+    assert client.get("/dashboard").status_code == 302
     with app.app_context():
         assert "logout" in _actions()
 

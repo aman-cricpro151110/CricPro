@@ -1,7 +1,7 @@
-"""Dashboard and profile pages."""
+"""Landing page, dashboard and profile pages."""
 from datetime import datetime
 
-from flask import Blueprint, jsonify, render_template
+from flask import Blueprint, jsonify, redirect, render_template, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import text
 
@@ -21,6 +21,14 @@ def _greeting() -> str:
 
 
 @bp.get("/")
+def landing():
+    """Public landing page. Signed-in users go straight to their dashboard."""
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard.index"))
+    return render_template("landing.html")
+
+
+@bp.get("/dashboard")
 @login_required
 def index():
     # Real counts arrive in Phase 2/3 (Team.scoped(), Player.scoped(), ...).

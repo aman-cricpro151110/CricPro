@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% block title %}CricPro · Score, manage and analyse cricket{% endblock %}
+
+{% block public_content %}
+<div class="landing">
+  <header class="landing-nav">
+    <a class="landing-brand" href="{{ url_for('dashboard.landing') }}">
+      <span class="brand-mark brand-mark-green">{{ icon('ball', 22) }}</span> CricPro
+    </a>
+    <a class="btn btn-primary" href="{{ url_for('auth.login') }}">Sign in</a>
+  </header>
+
+  <section class="landing-hero">
+    <div>
+      <p class="eyebrow">Cricket scoring and analytics</p>
+      <h1>Score every ball. <span class="accent">Understand every match.</span></h1>
+      <p class="lead">CricPro is your complete cricket companion: live ball-by-ball scoring,
+         player statistics and deep analysis, all stored privately on your own device.</p>
+      <div class="landing-cta">
+        <a class="btn btn-primary btn-lg" href="{{ url_for('auth.login') }}">Get started with Google</a>
+        <a class="btn btn-outline-dark btn-lg" href="#features">See features</a>
+      </div>
+      <p class="fine">Free to use. We never see your Google password.</p>
+    </div>
+    <div class="landing-art" aria-hidden="true">
+      <div class="score-card">
+        <p class="score-teams">Falcons <small>vs</small> Titans</p>
+        <p class="score-main">142/4 <small>(16.2 ov)</small></p>
+        <p class="score-meta">CRR 8.69 &middot; Target 168</p>
+        <div class="score-balls">
+          <span>1</span><span>4</span><span>0</span><span>W</span><span>6</span><span>2</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-section" id="features">
+    <h2>Everything you need for the game</h2>
+    <div class="feature-grid">
+      <article class="feature">
+        <span class="feature-icon">{{ icon('activity', 24) }}</span>
+        <h3>Live scoring</h3>
+        <p>Ball-by-ball entry with undo, extras, all dismissal types and a live scoreboard.</p>
+      </article>
+      <article class="feature">
+        <span class="feature-icon">{{ icon('chart', 24) }}</span>
+        <h3>Player statistics</h3>
+        <p>Career and match stats for batting, bowling and fielding, with leaderboards.</p>
+      </article>
+      <article class="feature">
+        <span class="feature-icon">{{ icon('target', 24) }}</span>
+        <h3>Advanced analysis</h3>
+        <p>Wagon wheels, pitch maps, phase analysis, partnerships and win probability.</p>
+      </article>
+      <article class="feature">
+        <span class="feature-icon">{{ icon('trophy', 24) }}</span>
+        <h3>Teams and tournaments</h3>
+        <p>Manage squads, fixtures, points tables and net run rate.</p>
+      </article>
+      <article class="feature">
+        <span class="feature-icon">{{ icon('device', 24) }}</span>
+        <h3>Works offline</h3>
+        <p>Scoring and stats run on your device. Only sign-in needs the internet.</p>
+      </article>
+      <article class="feature">
+        <span class="feature-icon">{{ icon('shield-check', 24) }}</span>
+        <h3>Private by design</h3>
+        <p>Every Google account has its own separate data, stored locally.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="landing-section">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><strong>Sign in</strong><span>Use your Google account. No passwords to remember.</span></li>
+      <li><strong>Set up</strong><span>Add your teams and players, then start a match.</span></li>
+      <li><strong>Score and analyse</strong><span>Score live, then explore stats and charts.</span></li>
+    </ol>
+  </section>
+
+  <footer class="landing-foot">
+    <p>&copy; CricPro. Your data stays on your device.</p>
+  </footer>
+</div>
+{% endblock %}
