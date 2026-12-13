@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · CricPro{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Hello, {{ current_user.name }} 👋</h1>
+  <dl class="details">
+    <dt>Signed in as</dt><dd>{{ current_user.email }}</dd>
+    <dt>Member since</dt><dd>{{ current_user.created_at.strftime('%d %b %Y') }}</dd>
+  </dl>
+  <p class="muted">Your private workspace is ready. Teams, players and matches arrive in the next phases.</p>
+</section>
+{% endblock %}

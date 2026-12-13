@@ -5,9 +5,11 @@ from logging.handlers import RotatingFileHandler
 
 from flask import Flask
 
-from app.extensions import csrf, db, limiter, login_manager, migrate
+from app.extensions import csrf, db, limiter, login_manager, migrate, oauth
 from app.utils.security import apply_security_headers, load_or_create_secret_key
 from config import CONFIG_MAP
+
+GOOGLE_METADATA_URL = "https://accounts.google.com/.well-known/openid-configuration"
 
 
 def create_app(config_name: str | None = None) -> Flask:
@@ -28,13 +30,16 @@ def create_app(config_name: str | None = None) -> Flask:
     login_manager.init_app(app)
     csrf.init_app(app)
     limiter.init_app(app)
+    _init_oauth(app)
 
     # Register models so Alembic can see them
     from app import models  # noqa: F401
 
     # Blueprints
+    from app.blueprints.auth.routes import bp as auth_bp
     from app.blueprints.dashboard.routes import bp as dashboard_bp
 
+    app.register_blueprint(auth_bp, url_prefix="/auth")
     app.register_blueprint(dashboard_bp)
 
     # Security headers on every response
@@ -42,6 +47,18 @@ def create_app(config_name: str | None = None) -> Flask:
 
     _configure_logging(app)
     return app
+
+
+def _init_oauth(app: Flask) -> None:
+    """Register Google as an OpenID Connect provider (PKCE enabled)."""
+    oauth.init_app(app)
+    oauth.register(
+        name="google",
+        client_id=app.config["GOOGLE_CLIENT_ID"],
+        client_secret=app.config["GOOGLE_CLIENT_SECRET"],
+        server_metadata_url=GOOGLE_METADATA_URL,
+        client_kwargs={"scope": "openid email profile", "code_challenge_method": "S256"},
+    )
 
 
 def _configure_logging(app: Flask) -> None:

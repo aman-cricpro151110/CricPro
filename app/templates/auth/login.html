@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Sign in · CricPro{% endblock %}
+{% block content %}
+<section class="card card-narrow">
+  <h1>Welcome to CricPro</h1>
+  <p class="muted">Score, manage and analyse cricket matches. Sign in with your Google account.
+     Your data stays on this device and is private to your account.</p>
+  <a class="btn btn-primary btn-block"
+     href="{{ url_for('auth.google_login', next=next_url) }}">Sign in with Google</a>
+</section>
+{% endblock %}

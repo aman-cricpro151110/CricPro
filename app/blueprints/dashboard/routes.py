@@ -1,5 +1,6 @@
 """Dashboard blueprint (placeholder until Step 6)."""
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, render_template
+from flask_login import login_required
 from sqlalchemy import text
 
 from app.extensions import db
@@ -8,8 +9,9 @@ bp = Blueprint("dashboard", __name__)
 
 
 @bp.get("/")
+@login_required
 def index():
-    return "<h1>CricPro is running 🏏</h1>"
+    return render_template("dashboard/index.html")
 
 
 @bp.get("/health")

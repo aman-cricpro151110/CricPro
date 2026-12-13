@@ -1,6 +1,7 @@
 """Flask extension instances (initialised in create_app)."""
 import sqlite3
 
+from authlib.integrations.flask_client import OAuth
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_login import LoginManager
@@ -14,6 +15,7 @@ db = SQLAlchemy()
 migrate = Migrate()
 login_manager = LoginManager()
 csrf = CSRFProtect()
+oauth = OAuth()
 limiter = Limiter(key_func=get_remote_address, default_limits=["600 per minute"])
 
 login_manager.login_view = "auth.login"
