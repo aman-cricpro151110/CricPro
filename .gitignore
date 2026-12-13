@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+# Secrets & local data (user data never goes to GitHub)
+.env
+instance/*
+!instance/.gitkeep
+*.db
+*.sqlite3
+backups/
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
