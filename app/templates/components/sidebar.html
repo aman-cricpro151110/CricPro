@@ -1,0 +1,49 @@
+{% from "components/icons.html" import icon %}
+<aside class="sidebar" id="sidebar" aria-label="Main navigation">
+  <div class="sidebar-head">
+    <a class="brand" href="{{ url_for('dashboard.index') }}">
+      <span class="brand-mark">{{ icon('ball', 22) }}</span>
+      <span>CricPro</span>
+    </a>
+    <button type="button" class="icon-btn sidebar-close" data-sidebar-close aria-label="Close menu">
+      {{ icon('close') }}
+    </button>
+  </div>
+
+  <nav class="nav">
+    <p class="nav-heading">Menu</p>
+    <a class="nav-item {% if request.endpoint == 'dashboard.index' %}is-active{% endif %}"
+       href="{{ url_for('dashboard.index') }}">{{ icon('home') }}<span>Dashboard</span></a>
+    <a class="nav-item {% if request.endpoint == 'dashboard.profile' %}is-active{% endif %}"
+       href="{{ url_for('dashboard.profile') }}">{{ icon('user') }}<span>Profile</span></a>
+
+    <p class="nav-heading">Cricket</p>
+    <span class="nav-item is-disabled" aria-disabled="true">{{ icon('matches') }}<span>Matches</span><em class="tag">Soon</em></span>
+    <span class="nav-item is-disabled" aria-disabled="true">{{ icon('teams') }}<span>Teams</span><em class="tag">Soon</em></span>
+    <span class="nav-item is-disabled" aria-disabled="true">{{ icon('players') }}<span>Players</span><em class="tag">Soon</em></span>
+    <span class="nav-item is-disabled" aria-disabled="true">{{ icon('trophy') }}<span>Tournaments</span><em class="tag">Soon</em></span>
+
+    <p class="nav-heading">Insights</p>
+    <span class="nav-item is-disabled" aria-disabled="true">{{ icon('chart') }}<span>Statistics</span><em class="tag">Soon</em></span>
+    <span class="nav-item is-disabled" aria-disabled="true">{{ icon('activity') }}<span>Analytics</span><em class="tag">Soon</em></span>
+  </nav>
+
+  <div class="sidebar-foot">
+    <a class="user-chip" href="{{ url_for('dashboard.profile') }}">
+      {% if current_user.picture_url %}
+        <img class="avatar" src="{{ current_user.picture_url }}" alt="" width="36" height="36"
+             referrerpolicy="no-referrer">
+      {% else %}
+        <span class="avatar avatar-fallback">{{ current_user.name[:1]|upper }}</span>
+      {% endif %}
+      <span class="user-chip-text">
+        <strong>{{ current_user.name }}</strong>
+        <small>{{ current_user.email }}</small>
+      </span>
+    </a>
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-ghost-dark btn-block">{{ icon('logout', 18) }} Sign out</button>
+    </form>
+  </div>
+</aside>

@@ -3,14 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b6b3a">
   <title>{% block title %}CricPro{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
 </head>
-<body>
-  {% include "components/navbar.html" %}
-  <main class="container">
+{% if current_user.is_authenticated %}
+<body class="app-shell">
+  {% include "components/sidebar.html" %}
+  <div class="scrim" data-sidebar-close></div>
+  <div class="app-main">
+    {% include "components/topbar.html" %}
+    <main class="container">
+      {% include "components/flash.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+{% else %}
+<body class="public-shell">
+  <main class="public-main">
     {% include "components/flash.html" %}
-    {% block content %}{% endblock %}
+    {% block public_content %}{% endblock %}
   </main>
+{% endif %}
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
 </body>
 </html>

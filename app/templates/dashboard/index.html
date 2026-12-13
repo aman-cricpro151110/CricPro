@@ -1,12 +1,115 @@
 {% extends "base.html" %}
+{% from "components/icons.html" import icon %}
 {% block title %}Dashboard · CricPro{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
 {% block content %}
-<section class="card">
-  <h1>Hello, {{ current_user.name }} 👋</h1>
-  <dl class="details">
-    <dt>Signed in as</dt><dd>{{ current_user.email }}</dd>
-    <dt>Member since</dt><dd>{{ current_user.created_at.strftime('%d %b %Y') }}</dd>
-  </dl>
-  <p class="muted">Your private workspace is ready. Teams, players and matches arrive in the next phases.</p>
+<section class="hero">
+  <div class="hero-text">
+    <p class="hero-date">{{ icon('calendar', 16) }} {{ today }}</p>
+    <h1>{{ greeting }}, {{ current_user.name.split(' ')[0] }}</h1>
+    <p class="hero-sub">Your private cricket workspace. Score matches ball by ball, track every
+       player and see the game in numbers.</p>
+    <div class="hero-actions">
+      <span class="btn btn-light is-disabled" aria-disabled="true">{{ icon('plus', 18) }} New match <em class="tag tag-dark">Soon</em></span>
+      <a class="btn btn-outline-light" href="{{ url_for('dashboard.profile') }}">{{ icon('user', 18) }} My profile</a>
+    </div>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <div class="pitch">
+      <span class="stump"></span><span class="stump"></span><span class="stump"></span>
+      <span class="crease crease-top"></span><span class="crease crease-bottom"></span>
+    </div>
+    <span class="ball">{{ icon('ball', 64) }}</span>
+  </div>
 </section>
+
+<section class="stat-grid" aria-label="Summary">
+  {% for stat in stats %}
+    <article class="stat-card tone-{{ stat.tone }}">
+      <span class="stat-icon">{{ icon(stat.icon, 22) }}</span>
+      <div>
+        <p class="stat-value">{{ stat.value }}</p>
+        <p class="stat-label">{{ stat.label }}</p>
+      </div>
+    </article>
+  {% endfor %}
+</section>
+
+<section class="section">
+  <h2 class="section-title">Quick actions</h2>
+  <div class="action-grid">
+    {% for action in actions %}
+      <span class="action-card is-disabled" aria-disabled="true">
+        <span class="action-icon">{{ icon(action.icon, 24) }}</span>
+        <strong>{{ action.title }}</strong>
+        <small>{{ action.text }}</small>
+        <em class="tag">{{ action.phase }}</em>
+      </span>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="two-col">
+  <div class="col-main">
+    <section class="panel">
+      <header class="panel-head">
+        <h2>Live match</h2>
+        <span class="pill pill-idle">No live match</span>
+      </header>
+      <div class="empty">
+        <span class="empty-icon">{{ icon('activity', 28) }}</span>
+        <p><strong>Nothing is being scored right now</strong></p>
+        <p class="muted">When you start a match, the live scoreboard appears here and updates
+           ball by ball.</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <header class="panel-head"><h2>Recent matches</h2></header>
+      <div class="empty">
+        <span class="empty-icon">{{ icon('matches', 28) }}</span>
+        <p><strong>No matches yet</strong></p>
+        <p class="muted">Finished matches will list here with the result and top performers.</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-side">
+    <section class="panel">
+      <header class="panel-head">
+        <h2>Getting started</h2>
+        <span class="muted small">{{ done_count }} of {{ checklist|length }}</span>
+      </header>
+      <progress class="progress" max="{{ checklist|length }}" value="{{ done_count }}"></progress>
+      <ul class="checklist">
+        {% for item in checklist %}
+          <li class="{% if item.done %}is-done{% endif %}">
+            <span class="check">{% if item.done %}{{ icon('check', 14) }}{% endif %}</span>
+            <span>
+              <strong>{{ item.title }}</strong>
+              <small>{{ item.text }}</small>
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="panel">
+      <header class="panel-head"><h2>Top performers</h2></header>
+      <div class="empty empty-small">
+        <span class="empty-icon">{{ icon('trophy', 26) }}</span>
+        <p class="muted">Leading run-scorers and wicket-takers will appear after your first match.</p>
+      </div>
+    </section>
+
+    <section class="panel panel-note">
+      <span class="note-icon">{{ icon('shield-check', 22) }}</span>
+      <div>
+        <strong>Private by design</strong>
+        <p class="muted">Your data is stored on this device and is visible only to your Google account.</p>
+      </div>
+    </section>
+  </div>
+</div>
 {% endblock %}

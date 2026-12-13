@@ -1,4 +1,6 @@
 """Dashboard and profile pages."""
+from datetime import datetime
+
 from flask import Blueprint, jsonify, render_template
 from flask_login import current_user, login_required
 from sqlalchemy import text
@@ -9,10 +11,66 @@ from app.models.audit import AuditLog
 bp = Blueprint("dashboard", __name__)
 
 
+def _greeting() -> str:
+    hour = datetime.now().hour
+    if hour < 12:
+        return "Good morning"
+    if hour < 17:
+        return "Good afternoon"
+    return "Good evening"
+
+
 @bp.get("/")
 @login_required
 def index():
-    return render_template("dashboard/index.html")
+    # Real counts arrive in Phase 2/3 (Team.scoped(), Player.scoped(), ...).
+    stats = [
+        {"label": "Matches", "value": 0, "icon": "matches", "tone": "green"},
+        {"label": "Teams", "value": 0, "icon": "teams", "tone": "blue"},
+        {"label": "Players", "value": 0, "icon": "players", "tone": "amber"},
+        {"label": "Runs scored", "value": 0, "icon": "target", "tone": "red"},
+    ]
+    actions = [
+        {
+            "title": "Add a team",
+            "text": "Create your squad",
+            "icon": "teams",
+            "phase": "Phase 2",
+        },
+        {
+            "title": "Add players",
+            "text": "Build player profiles",
+            "icon": "players",
+            "phase": "Phase 2",
+        },
+        {
+            "title": "New tournament",
+            "text": "Leagues and knockouts",
+            "icon": "trophy",
+            "phase": "Phase 2",
+        },
+        {
+            "title": "Start a match",
+            "text": "Toss, XI and live scoring",
+            "icon": "matches",
+            "phase": "Phase 3",
+        },
+    ]
+    checklist = [
+        {"title": "Sign in with Google", "text": "Your private workspace is ready", "done": True},
+        {"title": "Create your first team", "text": "Name it and pick a colour", "done": False},
+        {"title": "Add your players", "text": "Roles, batting and bowling style", "done": False},
+        {"title": "Score your first match", "text": "Ball by ball, with live stats", "done": False},
+    ]
+    return render_template(
+        "dashboard/index.html",
+        greeting=_greeting(),
+        today=datetime.now().strftime("%A, %d %B %Y"),
+        stats=stats,
+        actions=actions,
+        checklist=checklist,
+        done_count=sum(1 for item in checklist if item["done"]),
+    )
 
 
 @bp.get("/profile")
