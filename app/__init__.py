@@ -22,14 +22,15 @@ def create_app(config_name: str | None = None) -> Flask:
     if not app.config.get("SECRET_KEY"):
         app.config["SECRET_KEY"] = load_or_create_secret_key(config_class.DATA_DIR)
 
-    # Extensions
+    # Extensions (render_as_batch lets SQLite handle ALTER TABLE changes)
     db.init_app(app)
-    migrate.init_app(app, db)
+    migrate.init_app(app, db, render_as_batch=True)
     login_manager.init_app(app)
     csrf.init_app(app)
     limiter.init_app(app)
 
-    # Models are imported in Step 2 so Alembic can see them.
+    # Register models so Alembic can see them
+    from app import models  # noqa: F401
 
     # Blueprints
     from app.blueprints.dashboard.routes import bp as dashboard_bp
