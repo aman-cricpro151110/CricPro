@@ -43,9 +43,11 @@ def create_app(config_name: str | None = None) -> Flask:
     # Blueprints
     from app.blueprints.auth.routes import bp as auth_bp
     from app.blueprints.dashboard.routes import bp as dashboard_bp
+    from app.blueprints.players.routes import bp as players_bp
 
     app.register_blueprint(auth_bp, url_prefix="/auth")
     app.register_blueprint(dashboard_bp)
+    app.register_blueprint(players_bp)
 
     # Security headers on every response
     app.after_request(apply_security_headers)

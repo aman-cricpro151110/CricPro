@@ -1,0 +1,45 @@
+{% from "components/icons.html" import icon %}
+
+{# Page title row. Anything inside {% call %} becomes the action buttons. #}
+{% macro page_header(title, subtitle=None) -%}
+<div class="page-head">
+  <div>
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<p class="muted">{{ subtitle }}</p>{% endif %}
+  </div>
+  {% if caller %}<div class="page-actions">{{ caller() }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro role_badge(player) -%}
+<span class="badge badge-{{ player.role }}">{{ player.role_label }}</span>
+{%- endmacro %}
+
+{# Pagination. `args` holds the current filters so they survive page changes. #}
+{% macro pager(page, endpoint, args) -%}
+{% if page.pages > 1 %}
+<nav class="pager" aria-label="Pagination">
+  {% if page.has_prev %}
+    <a class="pager-btn" rel="prev" href="{{ url_for(endpoint, page=page.prev_num, **args) }}">{{ icon('arrow-left', 16) }}<span>Prev</span></a>
+  {% else %}
+    <span class="pager-btn is-off">{{ icon('arrow-left', 16) }}<span>Prev</span></span>
+  {% endif %}
+  <ul class="pager-pages">
+    {% for n in page.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+      {% if n is none %}
+        <li class="pager-gap">&hellip;</li>
+      {% elif n == page.page %}
+        <li><span class="pager-num is-current" aria-current="page">{{ n }}</span></li>
+      {% else %}
+        <li><a class="pager-num" href="{{ url_for(endpoint, page=n, **args) }}">{{ n }}</a></li>
+      {% endif %}
+    {% endfor %}
+  </ul>
+  {% if page.has_next %}
+    <a class="pager-btn" rel="next" href="{{ url_for(endpoint, page=page.next_num, **args) }}"><span>Next</span>{{ icon('arrow-right', 16) }}</a>
+  {% else %}
+    <span class="pager-btn is-off"><span>Next</span>{{ icon('arrow-right', 16) }}</span>
+  {% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}

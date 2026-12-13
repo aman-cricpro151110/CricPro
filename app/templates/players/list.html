@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui.html" import page_header, pager, role_badge %}
+{% block title %}Players · CricPro{% endblock %}
+{% block page_title %}Players{% endblock %}
+
+{% block content %}
+{% call page_header("Players", "Everyone you track, with their roles and styles.") %}
+  <span class="btn btn-primary is-disabled" aria-disabled="true">{{ icon('plus', 18) }} Add player <em class="tag tag-dark">Next</em></span>
+{% endcall %}
+
+<form class="toolbar" method="get" action="{{ url_for('players.index') }}" role="search">
+  <div class="search-box">
+    {{ icon('search', 18) }}
+    <input class="input" type="search" name="q" value="{{ filters.q }}" maxlength="100"
+           placeholder="Search by name or nickname" aria-label="Search players" autocomplete="off">
+  </div>
+  {% if filters.role %}<input type="hidden" name="role" value="{{ filters.role }}">{% endif %}
+  <select class="select" name="sort" data-autosubmit aria-label="Sort players">
+    {% for key, label in sorts %}
+      <option value="{{ key }}" {% if filters.sort == key %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <select class="select" name="status" data-autosubmit aria-label="Show players">
+    {% for key, label in statuses %}
+      <option value="{{ key }}" {% if filters.status == key %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-primary" type="submit">Search</button>
+  {% if filters.is_filtered or filters.sort != 'name' %}
+    <a class="btn btn-quiet" href="{{ url_for('players.index') }}">Reset</a>
+  {% endif %}
+</form>
+
+<nav class="chips" aria-label="Filter by role">
+  {% for chip in chips %}
+    <a class="chip {% if chip.active %}is-active{% endif %}" href="{{ chip.url }}"
+       {% if chip.active %}aria-current="true"{% endif %}>{{ chip.label }} <b>{{ chip.count }}</b></a>
+  {% endfor %}
+</nav>
+
+{% if page.total == 0 %}
+  <section class="panel">
+    <div class="empty">
+      <span class="empty-icon">{{ icon('players', 28) }}</span>
+      {% if filters.is_filtered %}
+        <p><strong>No players match your search</strong></p>
+        <p class="muted">Try a different name, or clear the filters.</p>
+        <p><a class="btn btn-outline-dark" href="{{ url_for('players.index') }}">Clear filters</a></p>
+      {% else %}
+        <p><strong>No players yet</strong></p>
+        <p class="muted">Players you add will appear here with their roles, styles and career stats.</p>
+      {% endif %}
+    </div>
+  </section>
+{% else %}
+  <section class="panel panel-flush">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Role</th>
+            <th>Batting</th>
+            <th class="hide-sm">Bowling</th>
+            <th class="hide-sm num">Age</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in page.items %}
+            <tr>
+              <td>
+                <div class="person">
+                  <span class="avatar-sq av-{{ p.id % 6 }}">{{ p.initials }}</span>
+                  <div class="person-text">
+                    <strong>{{ p.full_name }}{% if p.is_archived %} <em class="tag">Archived</em>{% endif %}</strong>
+                    {% if p.nickname %}<small>{{ p.nickname }}</small>{% endif %}
+                  </div>
+                </div>
+              </td>
+              <td>{{ role_badge(p) }}</td>
+              <td>{{ p.batting_label }}</td>
+              <td class="hide-sm">{{ p.bowling_label }}</td>
+              <td class="hide-sm num">{{ p.age if p.age is not none else '-' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="table-foot">
+      <p class="muted small">Showing {{ page.first }}-{{ page.last }} of {{ page.total }}</p>
+      {{ pager(page, 'players.index', filters.query_args) }}
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

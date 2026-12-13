@@ -20,7 +20,7 @@
     <p class="nav-heading">Cricket</p>
     <span class="nav-item is-disabled" aria-disabled="true">{{ icon('matches') }}<span>Matches</span><em class="tag">Soon</em></span>
     <span class="nav-item is-disabled" aria-disabled="true">{{ icon('teams') }}<span>Teams</span><em class="tag">Soon</em></span>
-    <span class="nav-item is-disabled" aria-disabled="true">{{ icon('players') }}<span>Players</span><em class="tag">Soon</em></span>
+    <a class="nav-item {% if request.blueprint == 'players' %}is-active{% endif %}" href="{{ url_for('players.index') }}">{{ icon('players') }}<span>Players</span></a>
     <span class="nav-item is-disabled" aria-disabled="true">{{ icon('trophy') }}<span>Tournaments</span><em class="tag">Soon</em></span>
 
     <p class="nav-heading">Insights</p>

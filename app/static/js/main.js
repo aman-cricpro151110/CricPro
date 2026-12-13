@@ -24,6 +24,13 @@
     });
   });
 
+  // Dropdowns that apply immediately when changed
+  document.querySelectorAll("[data-autosubmit]").forEach(function (el) {
+    el.addEventListener("change", function () {
+      if (el.form) { el.form.submit(); }
+    });
+  });
+
   // Flash messages fade out
   document.querySelectorAll(".flash-success, .flash-info").forEach(function (el) {
     setTimeout(function () { el.classList.add("is-hidden"); }, 5000);
