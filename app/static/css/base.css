@@ -71,3 +71,27 @@ body {
 .details { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1rem; }
 .details dt { color: var(--muted); }
 .details dd { margin: 0; }
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #fff;
+  text-decoration: none;
+}
+.nav-link:hover .nav-name { text-decoration: underline; }
+
+.profile-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.profile-head h1, .profile-head p { margin: 0; }
+.avatar-large { width: 72px; height: 72px; }
+
+.section-gap { margin-top: 1rem; }
+
+.table-wrap { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.table th, .table td {
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+.table th { color: var(--muted); font-weight: 600; }

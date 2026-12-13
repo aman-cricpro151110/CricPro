@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Profile · CricPro{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="profile-head">
+    {% if current_user.picture_url %}
+      <img class="avatar avatar-large" src="{{ current_user.picture_url }}" alt=""
+           width="72" height="72" referrerpolicy="no-referrer">
+    {% endif %}
+    <div>
+      <h1>{{ current_user.name }}</h1>
+      <p class="muted">{{ current_user.email }}</p>
+    </div>
+  </div>
+  <dl class="details">
+    <dt>Signed in with</dt><dd>Google</dd>
+    <dt>Member since</dt><dd>{{ current_user.created_at.strftime('%d %b %Y') }}</dd>
+    <dt>Last sign-in</dt>
+    <dd>
+      {% if current_user.last_login_at %}
+        {{ current_user.last_login_at.strftime('%d %b %Y, %H:%M') }} UTC
+      {% else %}-{% endif %}
+    </dd>
+    <dt>Data location</dt><dd>Stored on this device only</dd>
+  </dl>
+</section>
+
+<section class="card section-gap">
+  <h2>Recent activity</h2>
+  {% if recent_activity %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>What</th><th>When (UTC)</th><th>IP address</th></tr></thead>
+        <tbody>
+          {% for entry in recent_activity %}
+            <tr>
+              <td>{{ entry.action.replace('_', ' ')|capitalize }}</td>
+              <td>{{ entry.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+              <td>{{ entry.ip_address or '-' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No activity yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

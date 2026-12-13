@@ -26,7 +26,12 @@ def create_app(config_name: str | None = None) -> Flask:
 
     # Extensions (render_as_batch lets SQLite handle ALTER TABLE changes)
     db.init_app(app)
-    migrate.init_app(app, db, render_as_batch=True)
+    migrate.init_app(
+        app,
+        db,
+        directory=str(app.config["BASE_DIR"] / "migrations"),
+        render_as_batch=True,
+    )
     login_manager.init_app(app)
     csrf.init_app(app)
     limiter.init_app(app)
