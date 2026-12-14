@@ -67,6 +67,7 @@
             <tr>
               <th class="col-check"><input class="check-box" type="checkbox" data-select-all aria-label="Select all players on this page"></th>
               <th>Player</th>
+              <th class="col-jersey">No.</th>
               <th>Role</th>
               <th>Batting</th>
               <th class="hide-sm">Bowling</th>
@@ -87,6 +88,7 @@
                     </div>
                   </div>
                 </td>
+                <td class="col-jersey">{% if p.jersey_number is not none %}<span class="jersey">{{ p.jersey_number }}</span>{% else %}-{% endif %}</td>
                 <td>{{ role_badge(p) }}</td>
                 <td>{{ p.batting_label }}</td>
                 <td class="hide-sm">{{ p.bowling_label }}</td>

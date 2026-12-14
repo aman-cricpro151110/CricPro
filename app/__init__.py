@@ -2,6 +2,7 @@
 import logging
 import os
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
 from flask import Flask
 
@@ -18,6 +19,16 @@ def create_app(config_name: str | None = None) -> Flask:
 
     app = Flask(__name__, instance_path=str(config_class.DATA_DIR))
     app.config.from_object(config_class)
+
+    @app.url_defaults
+    def _cache_bust_static(endpoint, values):
+        """Append the file's modified time to static URLs so browsers never use a stale copy."""
+        filename = values.get("filename")
+        if endpoint == "static" and filename and "v" not in values:
+            try:
+                values["v"] = int((Path(app.static_folder) / filename).stat().st_mtime)
+            except OSError:
+                pass
 
     # Data folder and secret key
     config_class.DATA_DIR.mkdir(parents=True, exist_ok=True)

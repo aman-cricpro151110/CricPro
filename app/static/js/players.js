@@ -28,7 +28,7 @@
       if (button && dialog.returnValue === "ok") { submitFrom(button); }
     });
     dialog.addEventListener("click", function (event) {
-      if (event.target === dialog) { dialog.close("cancel"); }  // click on the backdrop
+      if (event.target === dialog) { dialog.close("cancel"); }
     });
   }
 
@@ -58,10 +58,10 @@
 
   // ---------- Selection and the bottom action bar ----------
   var table = document.querySelector("[data-select-table]");
-  if (table) {
+  var bar = document.querySelector("[data-selbar]");
+  if (table && bar) {
     var headBox = table.querySelector("[data-select-all]");
     var boxes = Array.prototype.slice.call(table.querySelectorAll("[data-select-row]"));
-    var bar = document.querySelector("[data-selbar]");
     var countEl = bar.querySelector("[data-sel-count]");
     var toggleBtn = bar.querySelector("[data-sel-toggle]");
     var toggleText = bar.querySelector("[data-sel-toggle-text]");
@@ -74,11 +74,16 @@
       bar.classList.toggle("is-open", checked > 0);
       bar.setAttribute("aria-hidden", checked > 0 ? "false" : "true");
       document.body.classList.toggle("has-selection", checked > 0);
-      countEl.textContent = String(checked);
-      toggleText.textContent = all ? "Deselect all" : "Select all";
-      headBox.checked = all;
-      headBox.indeterminate = checked > 0 && !all;
-      boxes.forEach(function (b) { b.closest("tr").classList.toggle("is-selected", b.checked); });
+      if (countEl) { countEl.textContent = String(checked); }
+      if (toggleText) { toggleText.textContent = all ? "Deselect all" : "Select all"; }
+      if (headBox) {
+        headBox.checked = all;
+        headBox.indeterminate = checked > 0 && !all;
+      }
+      boxes.forEach(function (b) {
+        var row = b.closest("tr");
+        if (row) { row.classList.toggle("is-selected", b.checked); }
+      });
     };
 
     var setAll = function (value) {
@@ -86,12 +91,13 @@
       refresh();
     };
 
-    headBox.addEventListener("change", function () { setAll(headBox.checked); });
-    toggleBtn.addEventListener("click", function () {
-      var all = boxes.every(function (b) { return b.checked; });
-      setAll(!all);
-    });
-    clearBtn.addEventListener("click", function () { setAll(false); });
+    if (headBox) { headBox.addEventListener("change", function () { setAll(headBox.checked); }); }
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", function () {
+        setAll(!boxes.every(function (b) { return b.checked; }));
+      });
+    }
+    if (clearBtn) { clearBtn.addEventListener("click", function () { setAll(false); }); }
 
     boxes.forEach(function (box, index) {
       box.addEventListener("click", function (event) {
@@ -123,14 +129,14 @@
   }
 
   // ---------- Add / edit form: live preview and adaptive bowling ----------
-  var form = document.querySelector(".player-form");
+  var form = document.querySelector(".player-form:not(.stats-form)");
   if (form) {
     var AVATAR = { batter: "av-1", bowler: "av-3", all_rounder: "av-0", wicketkeeper: "av-2" };
     var pick = function (sel) { return document.querySelector(sel); };
     var pv = {
       avatar: pick("[data-pv-avatar]"), name: pick("[data-pv-name]"), nick: pick("[data-pv-nick]"),
       role: pick("[data-pv-role]"), batting: pick("[data-pv-batting]"),
-      bowling: pick("[data-pv-bowling]"), age: pick("[data-pv-age]")
+      bowling: pick("[data-pv-bowling]"), age: pick("[data-pv-age]"), jersey: pick("[data-pv-jersey]")
     };
     var requirement = pick("[data-bowling-requirement]");
     var styleGroup = pick("[data-style-group]");
@@ -143,6 +149,10 @@
     var labelOf = function (name) {
       var el = checked(name);
       return el ? el.getAttribute("data-label") : "";
+    };
+    var fieldValue = function (name) {
+      var el = form.elements[name];
+      return el ? el.value : "";
     };
     var initials = function (text) {
       var parts = text.trim().split(/\s+/).filter(Boolean);
@@ -170,30 +180,41 @@
       if (styleGroup) { styleGroup.classList.toggle("is-disabled", noArm); }
       var role = valueOf("role");
       var needed = role === "bowler" || role === "all_rounder";
-      requirement.textContent = needed ? "Required for this role" : "Optional";
-      requirement.classList.toggle("is-required", needed);
+      if (requirement) {
+        requirement.textContent = needed ? "Required for this role" : "Optional";
+        requirement.classList.toggle("is-required", needed);
+      }
     };
 
     var render = function () {
-      var fullName = form.elements.full_name.value;
-      var nickname = form.elements.nickname.value.trim();
+      var fullName = fieldValue("full_name");
+      var nickname = fieldValue("nickname").trim();
+      var jersey = fieldValue("jersey_number").trim();
       var role = valueOf("role");
 
-      pv.name.textContent = fullName.trim() || "New player";
-      pv.avatar.textContent = initials(fullName);
-      pv.avatar.className = "avatar-sq avatar-xl " + (AVATAR[role] || "av-1");
-      pv.nick.hidden = !nickname;
-      pv.nick.textContent = nickname ? "\u201C" + nickname + "\u201D" : "";
-      pv.role.className = "badge badge-" + (role || "batter");
-      pv.role.textContent = labelOf("role") || "Role";
-      pv.batting.textContent = labelOf("batting_hand") || "-";
-
-      var arm = valueOf("bowling_arm");
-      var style = labelOf("bowling_style");
-      pv.bowling.textContent = arm === "none" || !arm
-        ? "Does not bowl"
-        : (labelOf("bowling_arm") + (style ? " " + style : ""));
-      pv.age.textContent = ageFrom(form.elements.date_of_birth.value);
+      if (pv.name) { pv.name.textContent = fullName.trim() || "New player"; }
+      if (pv.avatar) {
+        pv.avatar.textContent = initials(fullName);
+        pv.avatar.className = "avatar-sq avatar-xl " + (AVATAR[role] || "av-1");
+      }
+      if (pv.nick) {
+        pv.nick.hidden = !nickname;
+        pv.nick.textContent = nickname ? "\u201C" + nickname + "\u201D" : "";
+      }
+      if (pv.role) {
+        pv.role.className = "badge badge-" + (role || "batter");
+        pv.role.textContent = labelOf("role") || "Role";
+      }
+      if (pv.batting) { pv.batting.textContent = labelOf("batting_hand") || "-"; }
+      if (pv.jersey) { pv.jersey.textContent = jersey ? "#" + jersey : "-"; }
+      if (pv.bowling) {
+        var arm = valueOf("bowling_arm");
+        var style = labelOf("bowling_style");
+        pv.bowling.textContent = arm === "none" || !arm
+          ? "Does not bowl"
+          : (labelOf("bowling_arm") + (style ? " " + style : ""));
+      }
+      if (pv.age) { pv.age.textContent = ageFrom(fieldValue("date_of_birth")); }
     };
 
     var notes = form.querySelector("[data-counter-source]");

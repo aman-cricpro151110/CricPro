@@ -42,6 +42,12 @@
                  max="{{ today }}" value="{{ form.date_of_birth }}">
           {% if errors.date_of_birth %}<p class="pf-error">{{ errors.date_of_birth }}</p>{% endif %}
         </div>
+        <div class="pf-field {% if errors.jersey_number %}has-error{% endif %}">
+          <label class="pf-label" for="jersey_number">Jersey number <span class="pf-opt">optional</span></label>
+          <input class="input" id="jersey_number" name="jersey_number" type="text" inputmode="numeric"
+                 maxlength="3" autocomplete="off" value="{{ form.jersey_number }}" placeholder="e.g. 18">
+          {% if errors.jersey_number %}<p class="pf-error">{{ errors.jersey_number }}</p>{% endif %}
+        </div>
       </div>
     </section>
 
@@ -105,6 +111,7 @@
       <dl class="pv-list">
         <dt>Batting</dt><dd data-pv-batting>-</dd>
         <dt>Bowling</dt><dd data-pv-bowling>-</dd>
+        <dt>Jersey</dt><dd data-pv-jersey>-</dd>
         <dt>Age</dt><dd data-pv-age>-</dd>
       </dl>
     </div>

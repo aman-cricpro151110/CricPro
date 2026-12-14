@@ -1,9 +1,14 @@
 {% extends "base.html" %}
 {% from "components/icons.html" import icon %}
 {% from "components/ui.html" import role_badge %}
+{% from "components/stats_table.html" import stats_table %}
+{% set tab_icons = {'batting': 'target', 'bowling': 'ball', 'fielding': 'shield-check'} %}
 {% block title %}{{ player.full_name }} · CricPro{% endblock %}
 {% block page_title %}Player profile{% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/players.js') }}" defer></script>{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/players.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/stats.js') }}" defer></script>
+{% endblock %}
 
 {% block content %}
 <p class="crumb"><a href="{{ url_for('players.index') }}">{{ icon('arrow-left', 16) }} All players</a></p>
@@ -16,7 +21,7 @@
   <div class="profile-top">
     <span class="avatar-sq avatar-xl av-{{ player.id % 6 }}">{{ player.initials }}</span>
     <div class="profile-id">
-      <h1>{{ player.full_name }}</h1>
+      <h1>{{ player.full_name }}{% if player.jersey_number is not none %} <span class="jersey jersey-lg">#{{ player.jersey_number }}</span>{% endif %}</h1>
       <p class="muted">{% if player.nickname %}&ldquo;{{ player.nickname }}&rdquo; &middot; {% endif %}{{ role_badge(player) }}</p>
     </div>
     <div class="profile-actions">
@@ -38,6 +43,7 @@
 
   <dl class="details profile-details">
     <dt>Role</dt><dd>{{ player.role_label }}</dd>
+    <dt>Jersey</dt><dd>{{ player.jersey_label }}</dd>
     <dt>Batting</dt><dd>{{ player.batting_label }}</dd>
     <dt>Bowling</dt><dd>{{ player.bowling_label }}</dd>
     <dt>Date of birth</dt>
@@ -47,13 +53,42 @@
   </dl>
 </section>
 
-<section class="panel">
-  <header class="panel-head"><h2>Career statistics</h2></header>
-  <div class="empty empty-small">
-    <span class="empty-icon">{{ icon('chart', 26) }}</span>
-    <p><strong>Batting, bowling and fielding tables are next</strong></p>
-    <p class="muted">They will show every format (T20, ODI, Test and Custom) and let you enter career figures.</p>
+<div class="tiles" aria-label="Career summary">
+  {% for tile in headline %}
+    <article class="tile">
+      <p class="tile-label">{{ tile.label }}</p>
+      <p class="tile-value">{{ tile.value }}</p>
+      <p class="tile-sub">{{ tile.sub }}</p>
+    </article>
+  {% endfor %}
+</div>
+
+<section class="panel panel-flush" id="stats">
+  <header class="panel-head stats-head">
+    <h2>Career statistics</h2>
+    <a class="btn btn-outline-dark btn-small" href="{{ url_for('players.edit_stats', player_id=player.id) }}">{{ icon('edit', 16) }} Edit stats</a>
+  </header>
+
+  {% if not has_stats %}
+    <div class="stats-empty">
+      {{ icon('chart', 20) }}
+      <span>No career figures yet. Use <strong>Edit stats</strong> to enter them for T20, ODI, Test or Custom.</span>
+    </div>
+  {% endif %}
+
+  <div class="stat-tabs" data-stat-tabs role="tablist" aria-label="Statistics" hidden>
+    {% for table in tables %}
+      <button type="button" class="stat-tab {% if loop.first %}is-active{% endif %}" role="tab"
+              data-tab="{{ table.key }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ icon(tab_icons[table.key], 18) }} {{ table.title }}</button>
+    {% endfor %}
   </div>
+
+  {% for table in tables %}
+    <div class="stat-panel" data-panel="{{ table.key }}" role="tabpanel">
+      {{ stats_table(table) }}
+      <p class="stat-note muted small">{{ table.note }}</p>
+    </div>
+  {% endfor %}
 </section>
 
 {% include "components/confirm_dialog.html" %}

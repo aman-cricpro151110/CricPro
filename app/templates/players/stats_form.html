@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui.html" import page_header %}
+{% block title %}Edit stats · {{ player.full_name }} · CricPro{% endblock %}
+{% block page_title %}Edit stats{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/players.js') }}" defer></script>{% endblock %}
+
+{% block content %}
+<p class="crumb"><a href="{{ url_for('players.profile', player_id=player.id) }}">{{ icon('arrow-left', 16) }} {{ player.full_name }}</a></p>
+{{ page_header('Career stats: ' ~ fmt_label, 'Enter figures from before CricPro. Averages and rates are calculated for you.') }}
+
+<nav class="chips" aria-label="Format">
+  {% for key, label in formats %}
+    <a class="chip {% if key == fmt %}is-active{% endif %}" href="{{ url_for('players.edit_stats', player_id=player.id, format=key) }}"
+       {% if key == fmt %}aria-current="true"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+
+{% if fmt == 'custom' %}
+  <p class="muted small stats-hint">{{ icon('shield-check', 16) }} Custom covers any other overs-based format, such as 10-over or tapeball matches.</p>
+{% endif %}
+
+{% if errors %}
+  <div class="form-banner" role="alert">{{ icon('alert', 18) }} <span>Please fix the highlighted fields.</span></div>
+{% endif %}
+
+<form method="post" class="player-form stats-form" novalidate
+      action="{{ url_for('players.edit_stats', player_id=player.id, format=fmt) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  {% for title, fields in sections %}
+    <section class="panel">
+      <h2 class="panel-title">{{ title }}</h2>
+      <div class="stat-fields">
+        {% for name, label in fields %}
+          <div class="pf-field sf {% if errors[name] %}has-error{% endif %}">
+            <label class="pf-label" for="f_{{ name }}">{{ label }}</label>
+            <input class="input" id="f_{{ name }}" name="{{ name }}" type="text" inputmode="numeric"
+                   maxlength="7" autocomplete="off" placeholder="0" value="{{ form[name] }}">
+            {% if errors[name] %}<p class="pf-error">{{ errors[name] }}</p>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+      {% if title == 'Batting' %}
+        <label class="check-line">
+          <input class="check-box" type="checkbox" name="bat_highest_not_out" {% if form.bat_highest_not_out %}checked{% endif %}>
+          <span>Highest score was not out</span>
+        </label>
+      {% endif %}
+    </section>
+  {% endfor %}
+
+  <div class="form-actions">
+    <button class="btn btn-primary btn-lg" type="submit">{{ icon('check', 18) }} Save {{ fmt_label }} stats</button>
+    <a class="btn btn-quiet btn-lg" href="{{ url_for('players.profile', player_id=player.id) }}">Cancel</a>
+  </div>
+</form>
+
+<form method="post" class="clear-form" action="{{ url_for('players.clear_stats', player_id=player.id, format=fmt) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-quiet" type="submit"
+          data-confirm="Clear all {{ fmt_label }} stats for {{ player.full_name }}? This cannot be undone."
+          data-confirm-title="Clear stats?" data-confirm-label="Clear">{{ icon('trash', 16) }} Clear {{ fmt_label }} stats</button>
+</form>
+
+{% include "components/confirm_dialog.html" %}
+{% endblock %}

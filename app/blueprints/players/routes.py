@@ -1,11 +1,14 @@
-"""Players: list, add, edit, profile, archive, delete, bulk actions and export."""
+"""Players: list, add, edit, profile, stats, archive, delete, bulk actions and export."""
 from datetime import date
 
-from flask import Blueprint, Response, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app.models.player import BATTING_HANDS, BOWLING_ARMS, BOWLING_STYLES, ROLES, Player
+from app.rules import FORMAT_KEYS, FORMAT_LABELS
 from app.services import player_service as svc
+from app.services import player_stats_service as stats_svc
+from app.services import stats_tables
 from app.services.auth_service import record_audit
 from app.utils.security import is_safe_redirect_url
 
@@ -123,7 +126,14 @@ def edit(player_id: int):
 @login_required
 def profile(player_id: int):
     player = Player.get_owned_or_404(player_id)
-    return render_template("players/profile.html", player=player)
+    by_format = stats_svc.counters_by_format(player)
+    return render_template(
+        "players/profile.html",
+        player=player,
+        tables=stats_tables.build_player_tables(by_format),
+        headline=stats_tables.headline_stats(by_format),
+        has_stats=stats_tables.any_data(by_format),
+    )
 
 
 # ------------------------------------------------- archive / delete (POST)
@@ -217,3 +227,51 @@ def export():
         mimetype=mimetype,
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+# ----------------------------------------------------------------- stats
+
+
+def _format_or_404() -> str:
+    key = request.args.get("format", "t20")
+    if key not in FORMAT_KEYS:
+        abort(404)
+    return key
+
+
+def _render_stats_form(player, fmt, form, errors, status=200):
+    page = render_template(
+        "players/stats_form.html",
+        player=player,
+        fmt=fmt,
+        fmt_label=FORMAT_LABELS[fmt],
+        formats=[(key, FORMAT_LABELS[key]) for key in FORMAT_KEYS],
+        sections=stats_svc.EDIT_SECTIONS,
+        form=form,
+        errors=errors,
+    )
+    return page, status
+
+
+@bp.route("/players/<int:player_id>/stats", methods=["GET", "POST"])
+@login_required
+def edit_stats(player_id: int):
+    player = Player.get_owned_or_404(player_id)
+    fmt = _format_or_404()
+    if request.method == "POST":
+        values, echo, errors = stats_svc.clean_stats_form(request.form)
+        if errors:
+            return _render_stats_form(player, fmt, echo, errors, 400)
+        stats_svc.save_stats(player, fmt, values, ip_address=request.remote_addr)
+        flash(f"{FORMAT_LABELS[fmt]} stats saved.", "success")
+        return redirect(url_for("players.profile", player_id=player.id, _anchor="stats"))
+    return _render_stats_form(player, fmt, stats_svc.form_for(player, fmt), {})
+
+
+@bp.post("/players/<int:player_id>/stats/clear")
+@login_required
+def clear_stats(player_id: int):
+    player = Player.get_owned_or_404(player_id)
+    fmt = _format_or_404()
+    stats_svc.clear_stats(player, fmt, ip_address=request.remote_addr)
+    flash(f"{FORMAT_LABELS[fmt]} stats were cleared.", "info")
+    return redirect(url_for("players.profile", player_id=player.id, _anchor="stats"))

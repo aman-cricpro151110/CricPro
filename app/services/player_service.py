@@ -34,6 +34,15 @@ SORTS = {
     "newest": ("Newest first", (Player.created_at.desc(), Player.id.desc())),
     "oldest": ("Oldest first", (Player.created_at.asc(), Player.id.asc())),
     "role": ("Role", (Player.role, func.lower(Player.full_name), Player.id)),
+    "jersey": (
+        "Jersey number",
+        (
+            Player.jersey_number.is_(None),
+            Player.jersey_number,
+            func.lower(Player.full_name),
+            Player.id,
+        ),
+    ),
 }
 
 
@@ -102,14 +111,14 @@ def _base(filters: PlayerFilters):
         stmt = stmt.where(Player.is_archived.is_(True))
     if filters.q:
         pattern = f"%{_escape_like(filters.q)}%"
-        stmt = stmt.where(
-            or_(
-                Player.full_name.ilike(pattern, escape="\\"),
-                Player.nickname.ilike(pattern, escape="\\"),
-            )
-        )
+        clauses = [
+            Player.full_name.ilike(pattern, escape="\\"),
+            Player.nickname.ilike(pattern, escape="\\"),
+        ]
+        if filters.q.isascii() and filters.q.isdigit() and len(filters.q) <= 3:
+            clauses.append(Player.jersey_number == int(filters.q))
+        stmt = stmt.where(or_(*clauses))
     return stmt
-
 
 def list_players(filters: PlayerFilters):
     stmt = _base(filters)
@@ -140,6 +149,7 @@ def form_defaults() -> dict[str, str]:
     return {
         "full_name": "",
         "nickname": "",
+        "jersey_number": "",
         "date_of_birth": "",
         "role": "batter",
         "batting_hand": "right",
@@ -167,6 +177,7 @@ def clean_player_form(form) -> tuple[dict, dict[str, str], dict[str, str]]:
     echo = {
         "full_name": " ".join(form.get("full_name", "").split()),
         "nickname": " ".join(form.get("nickname", "").split()),
+        "jersey_number": form.get("jersey_number", "").strip(),
         "date_of_birth": form.get("date_of_birth", "").strip(),
         "role": form.get("role", ""),
         "batting_hand": form.get("batting_hand", "right"),
@@ -182,6 +193,14 @@ def clean_player_form(form) -> tuple[dict, dict[str, str], dict[str, str]]:
         errors["nickname"] = "Keep the nickname under 50 characters."
     if len(echo["notes"]) > 1000:
         errors["notes"] = "Keep notes under 1000 characters."
+
+    jersey = None
+    if echo["jersey_number"]:
+        raw = echo["jersey_number"]
+        if raw.isascii() and raw.isdigit() and len(raw) <= 3:
+            jersey = int(raw)
+        else:
+            errors["jersey_number"] = "Enter a number from 0 to 999."
 
     dob = None
     if echo["date_of_birth"]:
@@ -213,6 +232,7 @@ def clean_player_form(form) -> tuple[dict, dict[str, str], dict[str, str]]:
     values = {
         "full_name": echo["full_name"],
         "nickname": echo["nickname"] or None,
+        "jersey_number": jersey,
         "date_of_birth": dob,
         "role": echo["role"],
         "batting_hand": echo["batting_hand"],
@@ -328,6 +348,7 @@ def parse_ids(raw_values) -> list[int]:
 EXPORT_FIELDS = (
     "full_name",
     "nickname",
+    "jersey_number",
     "date_of_birth",
     "role",
     "batting_hand",
@@ -348,6 +369,7 @@ def _export_row(player: Player) -> dict[str, str]:
     return {
         "full_name": player.full_name,
         "nickname": player.nickname or "",
+        "jersey_number": "" if player.jersey_number is None else str(player.jersey_number),
         "date_of_birth": player.date_of_birth.isoformat() if player.date_of_birth else "",
         "role": player.role,
         "batting_hand": player.batting_hand,

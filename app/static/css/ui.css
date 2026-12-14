@@ -394,3 +394,80 @@ a.pager-btn:hover, a.pager-num:hover { border-color: var(--green-600); }
   .selbar, .selbar.is-open { transition: none; }
   .confirm[open] { animation: none; }
 }
+
+/* ---------- Jersey number ---------- */
+.jersey {
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  height: 26px;
+  padding: 0 0.5rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--green-600) 14%, var(--surface));
+  color: color-mix(in srgb, var(--green-700) 80%, var(--text));
+  font-size: 0.85rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.jersey-lg { height: 32px; min-width: 42px; margin-left: 0.4rem; font-size: 1rem; vertical-align: middle; }
+.col-jersey { width: 72px; text-align: center !important; }
+
+/* ---------- Summary tiles ---------- */
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin-bottom: 1.25rem; }
+@media (min-width: 760px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+.tile { padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.tile p { margin: 0; }
+.tile-label { color: var(--muted); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
+.tile-value { margin: 0.15rem 0 !important; font-size: 1.9rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tile-sub { color: var(--muted); font-size: 0.82rem; }
+
+/* ---------- Stats tabs and tables ---------- */
+.stats-head { padding: 1rem 1.25rem 0; }
+.stats-empty { display: flex; align-items: center; gap: 0.6rem; margin: 0 1.25rem 0.75rem; padding: 0.7rem 0.9rem; border-radius: 10px; background: color-mix(in srgb, var(--amber) 14%, var(--surface)); font-size: 0.92rem; }
+.stat-tabs { display: flex; gap: 0.4rem; padding: 0.5rem 1.25rem 0.9rem; overflow-x: auto; }
+.stat-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 1rem;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.stat-tab:hover { border-color: var(--green-600); }
+.stat-tab.is-active { background: var(--green-700); border-color: var(--green-700); color: #fff; }
+.stat-panel + .stat-panel { margin-top: 1.5rem; }
+.stat-note { margin: 0; padding: 0.8rem 1.25rem 1rem; }
+
+.stats-wrap { border-top: 1px solid var(--border); }
+.stats-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.93rem; font-variant-numeric: tabular-nums; }
+.stats-table th, .stats-table td { padding: 0.55rem 0.9rem; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.stats-table thead th { background: color-mix(in srgb, var(--text) 5%, var(--surface)); color: var(--muted); font-size: 0.76rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.stats-table .st-label { position: sticky; left: 0; z-index: 1; min-width: 150px; text-align: left; background: var(--surface); font-weight: 600; }
+.stats-table thead .st-label { background: color-mix(in srgb, var(--text) 5%, var(--surface)); color: var(--text); font-size: 0.85rem; letter-spacing: 0; text-transform: none; font-weight: 800; }
+.stats-table tbody tr:nth-child(even):not(.st-group) td,
+.stats-table tbody tr:nth-child(even):not(.st-group) .st-label { background: color-mix(in srgb, var(--text) 3%, var(--surface)); }
+.stats-table tbody tr:hover:not(.st-group) td,
+.stats-table tbody tr:hover:not(.st-group) .st-label { background: color-mix(in srgb, var(--green-600) 9%, var(--surface)); }
+.stats-table tbody tr:last-child td, .stats-table tbody tr:last-child th { border-bottom: 0; }
+.st-strong td, .st-strong .st-label { font-weight: 800; }
+.st-group th { padding: 0.4rem 0.9rem; background: color-mix(in srgb, var(--green-600) 10%, var(--surface)); color: var(--green-700); font-size: 0.72rem; letter-spacing: 0.08em; text-align: left; text-transform: uppercase; }
+:root[data-theme="dark"] .st-group th { color: #5fd69a; }
+.stats-table .is-empty { color: var(--muted); opacity: 0.55; }
+.stats-table .st-total { background: color-mix(in srgb, var(--green-600) 8%, var(--surface)); font-weight: 700; }
+.stats-table thead .st-total { color: var(--green-700); }
+:root[data-theme="dark"] .stats-table thead .st-total { color: #5fd69a; }
+
+/* ---------- Stats editor ---------- */
+.stats-hint { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.9rem; }
+.stat-fields { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.8rem; }
+@media (min-width: 700px) { .stat-fields { grid-template-columns: repeat(4, 1fr); } }
+.stat-fields .sf { margin: 0; }
+.stat-fields .input { font-variant-numeric: tabular-nums; }
+.check-line { display: flex; align-items: center; gap: 0.6rem; margin-top: 1rem; cursor: pointer; font-weight: 600; }
+.clear-form { margin-top: 1.25rem; }

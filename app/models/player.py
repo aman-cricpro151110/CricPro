@@ -37,6 +37,7 @@ class Player(OwnerMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     full_name = db.Column(db.String(100), nullable=False)
     nickname = db.Column(db.String(50), nullable=True)
+    jersey_number = db.Column(db.Integer, nullable=True)
     date_of_birth = db.Column(db.Date, nullable=True)
     role = db.Column(db.String(20), nullable=False, default="batter")
     batting_hand = db.Column(db.String(10), nullable=False, default="right")
@@ -89,6 +90,10 @@ class Player(OwnerMixin, db.Model):
         arm = ARM_LABELS.get(self.bowling_arm, self.bowling_arm)
         style = STYLE_LABELS.get(self.bowling_style, self.bowling_style)
         return f"{arm} {style}"
+
+    @property
+    def jersey_label(self) -> str:
+        return f"#{self.jersey_number}" if self.jersey_number is not None else "-"
 
     def __repr__(self) -> str:
         return f"<Player {self.full_name}>"

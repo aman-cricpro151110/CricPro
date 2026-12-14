@@ -58,3 +58,12 @@ def display(value: float | int | str | None, dash: str = "-") -> str:
     if isinstance(value, float):
         return f"{value:.2f}"
     return str(value)
+
+def percentage(part: int, whole: int) -> float | None:
+    """`part` as a percentage of `whole` (None when `whole` is zero)."""
+    return _ratio(part * 100, whole)
+
+
+def per_unit(total: int, units: int) -> float | None:
+    """An average such as dismissals per match."""
+    return _ratio(total, units)

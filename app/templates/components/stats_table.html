@@ -1,0 +1,30 @@
+{# One stats table: stats down the side, formats across. #}
+{% macro stats_table(table) -%}
+<div class="table-wrap stats-wrap">
+  <table class="stats-table">
+    <thead>
+      <tr>
+        <th class="st-label" scope="col">{{ table.title }}</th>
+        {% for col in table.columns %}
+          <th scope="col" class="{% if not col.has_data %}is-empty{% endif %} {% if col.is_total %}st-total{% endif %}">{{ col.label }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in table.rows %}
+        {% if row.is_group %}
+          <tr class="st-group"><th colspan="{{ table.columns|length + 1 }}" scope="colgroup">{{ row.label }}</th></tr>
+        {% else %}
+          <tr class="{% if row.strong %}st-strong{% endif %}">
+            <th scope="row" class="st-label">{{ row.label }}</th>
+            {% for cell in row.cells %}
+              {% set col = table.columns[loop.index0] %}
+              <td class="{% if not col.has_data %}is-empty{% endif %} {% if col.is_total %}st-total{% endif %}">{{ cell }}</td>
+            {% endfor %}
+          </tr>
+        {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endmacro %}

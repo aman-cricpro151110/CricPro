@@ -51,3 +51,9 @@ def test_display_helper():
     assert sc.display(46.8) == "46.80"
     assert sc.display(12) == "12"
     assert sc.display("5/23") == "5/23"
+
+def test_percentage_and_per_unit():
+    assert sc.percentage(1, 3) == 33.33
+    assert sc.percentage(5, 0) is None
+    assert sc.per_unit(15, 10) == 1.5
+    assert sc.per_unit(3, 0) is None
