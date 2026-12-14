@@ -1,11 +1,23 @@
-"""Players: list with search, filters, sorting and pagination."""
-from flask import Blueprint, render_template, request, url_for
+"""Players: list, add, edit, profile, archive, delete and bulk actions."""
+from datetime import date
+
+from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import login_required
 
-from app.models.player import ROLES
+from app.models.player import BATTING_HANDS, BOWLING_ARMS, BOWLING_STYLES, ROLES, Player
 from app.services import player_service as svc
+from app.utils.security import is_safe_redirect_url
 
 bp = Blueprint("players", __name__)
+
+
+def _plural(count: int) -> str:
+    return f"{count} player" + ("" if count == 1 else "s")
+
+
+def _back(default: str) -> str:
+    target = request.form.get("next")
+    return target if is_safe_redirect_url(target) else default
 
 
 def _chips(filters: svc.PlayerFilters, counts: dict[str, int]) -> list[dict]:
@@ -37,6 +49,24 @@ def _chips(filters: svc.PlayerFilters, counts: dict[str, int]) -> list[dict]:
     return chips
 
 
+def _render_form(player, form, errors, status=200):
+    page = render_template(
+        "players/form.html",
+        player=player,
+        form=form,
+        errors=errors,
+        roles=ROLES,
+        hands=BATTING_HANDS,
+        arms=BOWLING_ARMS,
+        styles=BOWLING_STYLES,
+        today=date.today().isoformat(),
+    )
+    return page, status
+
+
+# ------------------------------------------------------------------ list
+
+
 @bp.get("/players")
 @login_required
 def index():
@@ -51,3 +81,109 @@ def index():
         sorts=svc.sort_options(),
         statuses=svc.STATUSES,
     )
+
+
+# ------------------------------------------------------------- add / edit
+
+
+@bp.route("/players/new", methods=["GET", "POST"])
+@login_required
+def new():
+    if request.method == "POST":
+        values, echo, errors = svc.clean_player_form(request.form)
+        if errors:
+            return _render_form(None, echo, errors, 400)
+        player = svc.create_player(values, ip_address=request.remote_addr)
+        flash(f"{player.full_name} was added.", "success")
+        if request.form.get("again"):
+            return redirect(url_for("players.new"))
+        return redirect(url_for("players.profile", player_id=player.id))
+    return _render_form(None, svc.form_defaults(), {})
+
+
+@bp.route("/players/<int:player_id>/edit", methods=["GET", "POST"])
+@login_required
+def edit(player_id: int):
+    player = Player.get_owned_or_404(player_id)
+    if request.method == "POST":
+        values, echo, errors = svc.clean_player_form(request.form)
+        if errors:
+            return _render_form(player, echo, errors, 400)
+        svc.update_player(player, values, ip_address=request.remote_addr)
+        flash("Changes saved.", "success")
+        return redirect(url_for("players.profile", player_id=player.id))
+    return _render_form(player, svc.form_from_player(player), {})
+
+
+# --------------------------------------------------------------- profile
+
+
+@bp.get("/players/<int:player_id>")
+@login_required
+def profile(player_id: int):
+    player = Player.get_owned_or_404(player_id)
+    return render_template("players/profile.html", player=player)
+
+
+# ------------------------------------------------- archive / delete (POST)
+
+
+@bp.post("/players/<int:player_id>/archive")
+@login_required
+def archive(player_id: int):
+    player = Player.get_owned_or_404(player_id)
+    svc.set_archived([player.id], True, ip_address=request.remote_addr)
+    flash(f"{player.full_name} was archived.", "info")
+    return redirect(url_for("players.profile", player_id=player.id))
+
+
+@bp.post("/players/<int:player_id>/restore")
+@login_required
+def restore(player_id: int):
+    player = Player.get_owned_or_404(player_id)
+    svc.set_archived([player.id], False, ip_address=request.remote_addr)
+    flash(f"{player.full_name} was restored.", "success")
+    return redirect(url_for("players.profile", player_id=player.id))
+
+
+@bp.post("/players/<int:player_id>/delete")
+@login_required
+def delete(player_id: int):
+    player = Player.get_owned_or_404(player_id)
+    name = player.full_name
+    deleted, archived = svc.delete_players([player.id], ip_address=request.remote_addr)
+    if archived:
+        flash(f"{name} is used in matches, so the player was archived instead.", "info")
+    else:
+        flash(f"{name} was deleted.", "success")
+    return redirect(url_for("players.index"))
+
+
+@bp.post("/players/bulk")
+@login_required
+def bulk():
+    ids = svc.parse_ids(request.form.getlist("ids"))
+    action = request.form.get("action", "")
+    destination = _back(url_for("players.index"))
+
+    if not ids:
+        flash("Select at least one player first.", "error")
+        return redirect(destination)
+
+    ip = request.remote_addr
+    if action == "archive":
+        count = svc.set_archived(ids, True, ip_address=ip)
+        flash(f"Archived {_plural(count)}.", "info")
+    elif action == "restore":
+        count = svc.set_archived(ids, False, ip_address=ip)
+        flash(f"Restored {_plural(count)}.", "success")
+    elif action == "delete":
+        deleted, archived = svc.delete_players(ids, ip_address=ip)
+        message = f"Deleted {_plural(deleted)}."
+        if archived:
+            verb = "was" if archived == 1 else "were"
+            message += f" {_plural(archived)} used in matches {verb} archived."
+        flash(message, "success")
+    else:
+        flash("That action is not available.", "error")
+    return redirect(destination)

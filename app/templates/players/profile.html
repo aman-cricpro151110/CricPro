@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui.html" import role_badge %}
+{% block title %}{{ player.full_name }} · CricPro{% endblock %}
+{% block page_title %}Player profile{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/players.js') }}" defer></script>{% endblock %}
+
+{% block content %}
+<p class="crumb"><a href="{{ url_for('players.index') }}">{{ icon('arrow-left', 16) }} All players</a></p>
+
+{% if player.is_archived %}
+  <div class="form-banner banner-info" role="status">{{ icon('archive', 18) }} <span>This player is archived. Restore them to use them in new matches.</span></div>
+{% endif %}
+
+<section class="panel profile-card">
+  <div class="profile-top">
+    <span class="avatar-sq avatar-xl av-{{ player.id % 6 }}">{{ player.initials }}</span>
+    <div class="profile-id">
+      <h1>{{ player.full_name }}</h1>
+      <p class="muted">{% if player.nickname %}&ldquo;{{ player.nickname }}&rdquo; &middot; {% endif %}{{ role_badge(player) }}</p>
+    </div>
+    <div class="profile-actions">
+      <a class="btn btn-primary" href="{{ url_for('players.edit', player_id=player.id) }}">{{ icon('edit', 18) }} Edit</a>
+      <form method="post" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if player.is_archived %}
+          <button class="btn btn-outline-dark" type="submit" formaction="{{ url_for('players.restore', player_id=player.id) }}">{{ icon('undo', 18) }} Restore</button>
+        {% else %}
+          <button class="btn btn-outline-dark" type="submit" formaction="{{ url_for('players.archive', player_id=player.id) }}">{{ icon('archive', 18) }} Archive</button>
+        {% endif %}
+        <button class="btn btn-danger" type="submit"
+                formaction="{{ url_for('players.delete', player_id=player.id) }}"
+                data-confirm="Delete {{ player.full_name }}? Their stats are deleted too. This cannot be undone."
+                data-confirm-title="Delete player?" data-confirm-label="Delete">{{ icon('trash', 18) }} Delete</button>
+      </form>
+    </div>
+  </div>
+
+  <dl class="details profile-details">
+    <dt>Role</dt><dd>{{ player.role_label }}</dd>
+    <dt>Batting</dt><dd>{{ player.batting_label }}</dd>
+    <dt>Bowling</dt><dd>{{ player.bowling_label }}</dd>
+    <dt>Date of birth</dt>
+    <dd>{% if player.date_of_birth %}{{ player.date_of_birth.strftime('%d %b %Y') }} (age {{ player.age }}){% else %}-{% endif %}</dd>
+    <dt>Added</dt><dd>{{ player.created_at.strftime('%d %b %Y') }}</dd>
+    {% if player.notes %}<dt>Notes</dt><dd>{{ player.notes }}</dd>{% endif %}
+  </dl>
+</section>
+
+<section class="panel">
+  <header class="panel-head"><h2>Career statistics</h2></header>
+  <div class="empty empty-small">
+    <span class="empty-icon">{{ icon('chart', 26) }}</span>
+    <p><strong>Batting, bowling and fielding tables are next</strong></p>
+    <p class="muted">They will show every format (T20, ODI, Test and Custom) and let you enter career figures.</p>
+  </div>
+</section>
+
+{% include "components/confirm_dialog.html" %}
+{% endblock %}

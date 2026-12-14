@@ -1,13 +1,27 @@
-"""Player queries: search, filter, sort and paginate. Always limited to the signed-in account."""
+"""Player queries and changes. Always limited to the signed-in account."""
 from dataclasses import dataclass
+from datetime import date
 
+from flask_login import current_user
 from sqlalchemy import func, or_
 
 from app.extensions import db
-from app.models.player import ROLES, Player
+from app.models.player import (
+    BATTING_HANDS,
+    BOWLING_ARMS,
+    BOWLING_STYLES,
+    ROLES,
+    Player,
+)
+from app.services.auth_service import record_audit
 
 PER_PAGE = 20
+MAX_BULK = 500
 ROLE_KEYS = tuple(key for key, _ in ROLES)
+HAND_KEYS = tuple(key for key, _ in BATTING_HANDS)
+ARM_KEYS = tuple(key for key, _ in BOWLING_ARMS)
+STYLE_KEYS = tuple(key for key, _ in BOWLING_STYLES)
+BOWLING_ROLES = ("bowler", "all_rounder")
 STATUSES = (("active", "Active"), ("archived", "Archived"), ("all", "All"))
 STATUS_KEYS = tuple(key for key, _ in STATUSES)
 
@@ -18,6 +32,9 @@ SORTS = {
     "oldest": ("Oldest first", (Player.created_at.asc(), Player.id.asc())),
     "role": ("Role", (Player.role, func.lower(Player.full_name), Player.id)),
 }
+
+
+# ------------------------------------------------------------------ list
 
 
 @dataclass(frozen=True)
@@ -111,3 +128,194 @@ def role_counts(filters: PlayerFilters) -> dict[str, int]:
     counts = dict.fromkeys(ROLE_KEYS, 0)
     counts.update({role: count for role, count in rows})
     return counts
+
+
+# ------------------------------------------------------------------ form
+
+
+def form_defaults() -> dict[str, str]:
+    return {
+        "full_name": "",
+        "nickname": "",
+        "date_of_birth": "",
+        "role": "batter",
+        "batting_hand": "right",
+        "bowling_arm": "none",
+        "bowling_style": "none",
+        "notes": "",
+    }
+
+
+def form_from_player(player: Player) -> dict[str, str]:
+    return {
+        "full_name": player.full_name,
+        "nickname": player.nickname or "",
+        "date_of_birth": player.date_of_birth.isoformat() if player.date_of_birth else "",
+        "role": player.role,
+        "batting_hand": player.batting_hand,
+        "bowling_arm": player.bowling_arm,
+        "bowling_style": player.bowling_style,
+        "notes": player.notes or "",
+    }
+
+
+def clean_player_form(form) -> tuple[dict, dict[str, str], dict[str, str]]:
+    """Validate a submitted form. Returns (values for the model, echo for the form, errors)."""
+    echo = {
+        "full_name": " ".join(form.get("full_name", "").split()),
+        "nickname": " ".join(form.get("nickname", "").split()),
+        "date_of_birth": form.get("date_of_birth", "").strip(),
+        "role": form.get("role", ""),
+        "batting_hand": form.get("batting_hand", "right"),
+        "bowling_arm": form.get("bowling_arm") or "none",
+        "bowling_style": form.get("bowling_style") or "none",
+        "notes": form.get("notes", "").strip(),
+    }
+    errors: dict[str, str] = {}
+
+    if not 2 <= len(echo["full_name"]) <= 100:
+        errors["full_name"] = "Enter the player's name (2 to 100 characters)."
+    if len(echo["nickname"]) > 50:
+        errors["nickname"] = "Keep the nickname under 50 characters."
+    if len(echo["notes"]) > 1000:
+        errors["notes"] = "Keep notes under 1000 characters."
+
+    dob = None
+    if echo["date_of_birth"]:
+        try:
+            dob = date.fromisoformat(echo["date_of_birth"])
+        except ValueError:
+            errors["date_of_birth"] = "Enter a valid date."
+        else:
+            if dob > date.today() or dob.year < 1900:
+                errors["date_of_birth"] = "Enter a realistic date of birth."
+
+    if echo["role"] not in ROLE_KEYS:
+        errors["role"] = "Choose a role."
+    if echo["batting_hand"] not in HAND_KEYS:
+        errors["batting_hand"] = "Choose a batting hand."
+    if echo["bowling_arm"] not in ARM_KEYS:
+        errors["bowling_arm"] = "Choose a bowling arm."
+    if echo["bowling_style"] not in STYLE_KEYS:
+        errors["bowling_style"] = "Choose a bowling style."
+
+    if "bowling_arm" not in errors and "bowling_style" not in errors:
+        if echo["bowling_arm"] == "none":
+            echo["bowling_style"] = "none"  # no arm means no style
+            if echo["role"] in BOWLING_ROLES:
+                errors["bowling_arm"] = "Bowlers and all-rounders need a bowling arm and style."
+        elif echo["bowling_style"] == "none":
+            errors["bowling_style"] = "Choose a bowling style."
+
+    values = {
+        "full_name": echo["full_name"],
+        "nickname": echo["nickname"] or None,
+        "date_of_birth": dob,
+        "role": echo["role"],
+        "batting_hand": echo["batting_hand"],
+        "bowling_arm": echo["bowling_arm"],
+        "bowling_style": echo["bowling_style"],
+        "notes": echo["notes"] or None,
+    }
+    return values, echo, errors
+
+
+# --------------------------------------------------------------- changes
+
+
+def is_player_used(player: Player) -> bool:
+    """True once the player appears in a match. Phase 3 fills this in."""
+    return False
+
+
+def create_player(values: dict, ip_address: str | None = None) -> Player:
+    player = Player(owner_id=current_user.id, **values)
+    db.session.add(player)
+    db.session.flush()
+    record_audit(
+        "player_created",
+        user_id=current_user.id,
+        entity_type="player",
+        entity_id=player.id,
+        ip_address=ip_address,
+        commit=False,
+    )
+    db.session.commit()
+    return player
+
+
+def update_player(player: Player, values: dict, ip_address: str | None = None) -> Player:
+    for key, value in values.items():
+        setattr(player, key, value)
+    record_audit(
+        "player_updated",
+        user_id=current_user.id,
+        entity_type="player",
+        entity_id=player.id,
+        ip_address=ip_address,
+        commit=False,
+    )
+    db.session.commit()
+    return player
+
+
+def _owned(ids: list[int]) -> list[Player]:
+    """Only the players in `ids` that belong to the signed-in account."""
+    if not ids:
+        return []
+    return list(db.session.scalars(Player.scoped().where(Player.id.in_(ids[:MAX_BULK]))))
+
+
+def set_archived(ids: list[int], archived: bool, ip_address: str | None = None) -> int:
+    players = [p for p in _owned(ids) if p.is_archived != archived]
+    for player in players:
+        player.is_archived = archived
+        record_audit(
+            "player_archived" if archived else "player_restored",
+            user_id=current_user.id,
+            entity_type="player",
+            entity_id=player.id,
+            ip_address=ip_address,
+            commit=False,
+        )
+    db.session.commit()
+    return len(players)
+
+
+def delete_players(ids: list[int], ip_address: str | None = None) -> tuple[int, int]:
+    """Delete unused players. Players used in matches are archived instead.
+
+    Returns (deleted, archived_instead).
+    """
+    deleted = archived = 0
+    for player in _owned(ids):
+        if is_player_used(player):
+            if not player.is_archived:
+                player.is_archived = True
+            archived += 1
+            action = "player_archived"
+        else:
+            db.session.delete(player)
+            deleted += 1
+            action = "player_deleted"
+        record_audit(
+            action,
+            user_id=current_user.id,
+            entity_type="player",
+            entity_id=player.id,
+            details={"name": player.full_name},
+            ip_address=ip_address,
+            commit=False,
+        )
+    db.session.commit()
+    return deleted, archived
+
+
+def parse_ids(raw_values) -> list[int]:
+    """Turn submitted checkbox values into a clean list of ints."""
+    ids: list[int] = []
+    for raw in list(raw_values)[:MAX_BULK]:
+        raw = str(raw).strip()
+        if raw.isdigit() and len(raw) <= 9:
+            ids.append(int(raw))
+    return ids

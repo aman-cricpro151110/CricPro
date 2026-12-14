@@ -3,10 +3,11 @@
 {% from "components/ui.html" import page_header, pager, role_badge %}
 {% block title %}Players · CricPro{% endblock %}
 {% block page_title %}Players{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/players.js') }}" defer></script>{% endblock %}
 
 {% block content %}
 {% call page_header("Players", "Everyone you track, with their roles and styles.") %}
-  <span class="btn btn-primary is-disabled" aria-disabled="true">{{ icon('plus', 18) }} Add player <em class="tag tag-dark">Next</em></span>
+  <a class="btn btn-primary" href="{{ url_for('players.new') }}">{{ icon('plus', 18) }} Add player</a>
 {% endcall %}
 
 <form class="toolbar" method="get" action="{{ url_for('players.index') }}" role="search">
@@ -50,47 +51,82 @@
       {% else %}
         <p><strong>No players yet</strong></p>
         <p class="muted">Players you add will appear here with their roles, styles and career stats.</p>
+        <p><a class="btn btn-primary" href="{{ url_for('players.new') }}">{{ icon('plus', 18) }} Add your first player</a></p>
       {% endif %}
     </div>
   </section>
 {% else %}
-  <section class="panel panel-flush">
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Player</th>
-            <th>Role</th>
-            <th>Batting</th>
-            <th class="hide-sm">Bowling</th>
-            <th class="hide-sm num">Age</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for p in page.items %}
+  <form method="post" action="{{ url_for('players.bulk') }}" id="bulk-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+
+    <div class="bulk-bar" data-bulk-bar hidden>
+      <span class="bulk-count" data-bulk-count>0 selected</span>
+      <div class="bulk-actions">
+        {% if filters.status != 'archived' %}
+          <button class="btn btn-outline-dark btn-small" type="submit" name="action" value="archive">{{ icon('archive', 16) }} Archive</button>
+        {% endif %}
+        {% if filters.status != 'active' %}
+          <button class="btn btn-outline-dark btn-small" type="submit" name="action" value="restore">{{ icon('undo', 16) }} Restore</button>
+        {% endif %}
+        <button class="btn btn-danger btn-small" type="submit" name="action" value="delete"
+                data-confirm-template="Delete {n} selected? Their stats are deleted too. This cannot be undone."
+                data-confirm-title="Delete players?" data-confirm-label="Delete">{{ icon('trash', 16) }} Delete</button>
+        <button class="btn btn-quiet btn-small" type="button" data-bulk-clear>Clear</button>
+      </div>
+    </div>
+
+    <section class="panel panel-flush">
+      <div class="table-wrap">
+        <table class="data-table" data-select-table>
+          <thead>
             <tr>
-              <td>
-                <div class="person">
-                  <span class="avatar-sq av-{{ p.id % 6 }}">{{ p.initials }}</span>
-                  <div class="person-text">
-                    <strong>{{ p.full_name }}{% if p.is_archived %} <em class="tag">Archived</em>{% endif %}</strong>
-                    {% if p.nickname %}<small>{{ p.nickname }}</small>{% endif %}
-                  </div>
-                </div>
-              </td>
-              <td>{{ role_badge(p) }}</td>
-              <td>{{ p.batting_label }}</td>
-              <td class="hide-sm">{{ p.bowling_label }}</td>
-              <td class="hide-sm num">{{ p.age if p.age is not none else '-' }}</td>
+              <th class="col-check"><input class="check-box" type="checkbox" data-select-all aria-label="Select all players on this page"></th>
+              <th>Player</th>
+              <th>Role</th>
+              <th>Batting</th>
+              <th class="hide-sm">Bowling</th>
+              <th class="hide-sm num">Age</th>
+              <th class="col-actions"><span class="visually-hidden">Actions</span></th>
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    <div class="table-foot">
-      <p class="muted small">Showing {{ page.first }}-{{ page.last }} of {{ page.total }}</p>
-      {{ pager(page, 'players.index', filters.query_args) }}
-    </div>
-  </section>
+          </thead>
+          <tbody>
+            {% for p in page.items %}
+              <tr class="row-link" data-href="{{ url_for('players.profile', player_id=p.id) }}">
+                <td class="col-check"><input class="check-box" type="checkbox" name="ids" value="{{ p.id }}" data-select-row aria-label="Select {{ p.full_name }}"></td>
+                <td>
+                  <div class="person">
+                    <span class="avatar-sq av-{{ p.id % 6 }}">{{ p.initials }}</span>
+                    <div class="person-text">
+                      <a class="person-link" href="{{ url_for('players.profile', player_id=p.id) }}">{{ p.full_name }}{% if p.is_archived %} <em class="tag">Archived</em>{% endif %}</a>
+                      {% if p.nickname %}<small>{{ p.nickname }}</small>{% endif %}
+                    </div>
+                  </div>
+                </td>
+                <td>{{ role_badge(p) }}</td>
+                <td>{{ p.batting_label }}</td>
+                <td class="hide-sm">{{ p.bowling_label }}</td>
+                <td class="hide-sm num">{{ p.age if p.age is not none else '-' }}</td>
+                <td class="col-actions">
+                  <a class="icon-btn" href="{{ url_for('players.edit', player_id=p.id) }}" aria-label="Edit {{ p.full_name }}" title="Edit">{{ icon('edit', 18) }}</a>
+                  <button class="icon-btn icon-btn-danger" type="submit"
+                          formaction="{{ url_for('players.delete', player_id=p.id) }}"
+                          data-confirm="Delete {{ p.full_name }}? Their stats are deleted too. This cannot be undone."
+                          data-confirm-title="Delete player?" data-confirm-label="Delete"
+                          aria-label="Delete {{ p.full_name }}" title="Delete">{{ icon('trash', 18) }}</button>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="table-foot">
+        <p class="muted small">Showing {{ page.first }}-{{ page.last }} of {{ page.total }}</p>
+        {{ pager(page, 'players.index', filters.query_args) }}
+      </div>
+    </section>
+  </form>
 {% endif %}
+
+{% include "components/confirm_dialog.html" %}
 {% endblock %}

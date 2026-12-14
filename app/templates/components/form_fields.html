@@ -1,0 +1,11 @@
+{# Pill-style radio buttons. `selected` is the current value. #}
+{% macro choices(name, options, selected) -%}
+<div class="choice-group" role="radiogroup">
+  {% for value, label in options %}
+    <label class="choice">
+      <input type="radio" name="{{ name }}" value="{{ value }}" {% if selected == value %}checked{% endif %}>
+      <span>{{ label }}</span>
+    </label>
+  {% endfor %}
+</div>
+{%- endmacro %}
