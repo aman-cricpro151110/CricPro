@@ -8,7 +8,7 @@ from app.models.player import BATTING_HANDS, BOWLING_ARMS, BOWLING_STYLES, ROLES
 from app.rules import FORMAT_KEYS, FORMAT_LABELS
 from app.services import player_service as svc
 from app.services import player_stats_service as stats_svc
-from app.services import stats_tables
+from app.services import stats_export, stats_tables
 from app.services.auth_service import record_audit
 from app.utils.security import is_safe_redirect_url
 
@@ -275,3 +275,39 @@ def clear_stats(player_id: int):
     stats_svc.clear_stats(player, fmt, ip_address=request.remote_addr)
     flash(f"{FORMAT_LABELS[fmt]} stats were cleared.", "info")
     return redirect(url_for("players.profile", player_id=player.id, _anchor="stats"))
+
+@bp.get("/players/<int:player_id>/stats/download")
+@login_required
+def download_stats(player_id: int):
+    """Download one stats table (batting, bowling or fielding) or all three."""
+    player = Player.get_owned_or_404(player_id)
+    which = request.args.get("table", "all")
+    fmt = "json" if request.args.get("format") == "json" else "csv"
+
+    tables = stats_tables.build_player_tables(stats_svc.counters_by_format(player))
+    if which != "all":
+        tables = tuple(table for table in tables if table.key == which)
+        if not tables:
+            abort(404)
+
+    if fmt == "json":
+        body = stats_export.tables_to_json(player.full_name, tables)
+        mimetype = "application/json"
+    else:
+        body = stats_export.tables_to_csv(tables)
+        mimetype = "text/csv"
+
+    record_audit(
+        "player_stats_downloaded",
+        user_id=current_user.id,
+        entity_type="player",
+        entity_id=player.id,
+        details={"table": which, "format": fmt},
+        ip_address=request.remote_addr,
+    )
+    filename = f"cricpro-{stats_export.safe_slug(player.full_name)}-{which}-stats.{fmt}"
+    return Response(
+        body,
+        mimetype=mimetype,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

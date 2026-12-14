@@ -471,3 +471,14 @@ a.pager-btn:hover, a.pager-num:hover { border-color: var(--green-600); }
 .stat-fields .input { font-variant-numeric: tabular-nums; }
 .check-line { display: flex; align-items: center; gap: 0.6rem; margin-top: 1rem; cursor: pointer; font-weight: 600; }
 .clear-form { margin-top: 1.25rem; }
+
+/* ---------- Stats download bar ---------- */
+.dl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem 1.1rem;
+  border-top: 1px solid var(--border);
+}
+.dl-label { display: inline-flex; align-items: center; gap: 0.4rem; margin-right: 0.25rem; color: var(--muted); font-size: 0.88rem; font-weight: 600; }

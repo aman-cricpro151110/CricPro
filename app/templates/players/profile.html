@@ -87,6 +87,12 @@
     <div class="stat-panel" data-panel="{{ table.key }}" role="tabpanel">
       {{ stats_table(table) }}
       <p class="stat-note muted small">{{ table.note }}</p>
+      <div class="dl-bar">
+        <span class="dl-label">{{ icon('download', 16) }} Download {{ table.title|lower }} stats</span>
+        <a class="btn btn-outline-dark btn-small" href="{{ url_for('players.download_stats', player_id=player.id, table=table.key, format='csv') }}">CSV</a>
+        <a class="btn btn-outline-dark btn-small" href="{{ url_for('players.download_stats', player_id=player.id, table=table.key, format='json') }}">JSON</a>
+        <a class="btn btn-quiet btn-small" href="{{ url_for('players.download_stats', player_id=player.id, table='all', format='csv') }}">All tables (CSV)</a>
+      </div>
     </div>
   {% endfor %}
 </section>
