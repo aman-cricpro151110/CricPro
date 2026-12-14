@@ -1,4 +1,7 @@
 """Player queries and changes. Always limited to the signed-in account."""
+import csv
+import io
+import json
 from dataclasses import dataclass
 from datetime import date
 
@@ -319,3 +322,61 @@ def parse_ids(raw_values) -> list[int]:
         if raw.isdigit() and len(raw) <= 9:
             ids.append(int(raw))
     return ids
+
+# ---------------------------------------------------------------- export
+
+EXPORT_FIELDS = (
+    "full_name",
+    "nickname",
+    "date_of_birth",
+    "role",
+    "batting_hand",
+    "bowling_arm",
+    "bowling_style",
+    "notes",
+)
+
+
+def selected_players(ids: list[int]) -> list[Player]:
+    """The signed-in account's players among `ids`, sorted by name."""
+    players = _owned(ids)
+    players.sort(key=lambda p: (p.full_name.lower(), p.id))
+    return players
+
+
+def _export_row(player: Player) -> dict[str, str]:
+    return {
+        "full_name": player.full_name,
+        "nickname": player.nickname or "",
+        "date_of_birth": player.date_of_birth.isoformat() if player.date_of_birth else "",
+        "role": player.role,
+        "batting_hand": player.batting_hand,
+        "bowling_arm": player.bowling_arm,
+        "bowling_style": player.bowling_style,
+        "notes": player.notes or "",
+    }
+
+
+def _csv_safe(value: str) -> str:
+    """Stop spreadsheet apps from running a cell that starts like a formula."""
+    if value and value[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
+
+
+def export_csv(players: list[Player]) -> str:
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=EXPORT_FIELDS, lineterminator="\r\n")
+    writer.writeheader()
+    for player in players:
+        row = _export_row(player)
+        writer.writerow({key: _csv_safe(value) for key, value in row.items()})
+    return "\ufeff" + buffer.getvalue()  # BOM so Excel reads UTF-8 names correctly
+
+
+def export_json(players: list[Player]) -> str:
+    return json.dumps(
+        {"players": [_export_row(player) for player in players]},
+        indent=2,
+        ensure_ascii=False,
+    )

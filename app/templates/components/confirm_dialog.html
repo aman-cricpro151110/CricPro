@@ -1,5 +1,7 @@
+{% from "components/icons.html" import icon %}
 <dialog class="confirm" id="confirm-dialog" aria-labelledby="confirm-title">
   <form method="dialog">
+    <span class="confirm-icon">{{ icon('trash', 24) }}</span>
     <h3 id="confirm-title" data-confirm-title>Are you sure?</h3>
     <p class="muted" data-confirm-text></p>
     <div class="confirm-actions">

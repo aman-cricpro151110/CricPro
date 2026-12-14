@@ -1,10 +1,35 @@
+{% from "components/icons.html" import icon %}
+
 {# Pill-style radio buttons. `selected` is the current value. #}
 {% macro choices(name, options, selected) -%}
 <div class="choice-group" role="radiogroup">
   {% for value, label in options %}
     <label class="choice">
-      <input type="radio" name="{{ name }}" value="{{ value }}" {% if selected == value %}checked{% endif %}>
+      <input type="radio" name="{{ name }}" value="{{ value }}" data-label="{{ label }}" {% if selected == value %}checked{% endif %}>
       <span>{{ label }}</span>
+    </label>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{# Big selectable cards for the player's role. #}
+{% macro role_cards(name, options, selected) -%}
+{% set icons = {'batter': 'target', 'bowler': 'ball', 'all_rounder': 'trophy', 'wicketkeeper': 'shield-check'} %}
+{% set blurbs = {
+  'batter': 'Scores the runs',
+  'bowler': 'Takes the wickets',
+  'all_rounder': 'Contributes with bat and ball',
+  'wicketkeeper': 'Keeps wicket and bats'
+} %}
+<div class="role-grid" role="radiogroup" aria-label="Role">
+  {% for value, label in options %}
+    <label class="role-card role-{{ value }}">
+      <input type="radio" name="{{ name }}" value="{{ value }}" data-label="{{ label }}" {% if selected == value %}checked{% endif %}>
+      <span class="rc-body">
+        <span class="rc-icon">{{ icon(icons[value], 22) }}</span>
+        <strong class="rc-title">{{ label }}</strong>
+        <small>{{ blurbs[value] }}</small>
+      </span>
     </label>
   {% endfor %}
 </div>

@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% from "components/icons.html" import icon %}
 {% from "components/ui.html" import page_header %}
-{% from "components/form_fields.html" import choices %}
+{% from "components/form_fields.html" import choices, role_cards %}
 {% set editing = player is not none %}
 {% block title %}{{ 'Edit player' if editing else 'Add player' }} · CricPro{% endblock %}
 {% block page_title %}{{ 'Edit player' if editing else 'Add player' }}{% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/players.js') }}" defer></script>{% endblock %}
 
 {% block content %}
-{% call page_header('Edit ' ~ player.full_name if editing else 'Add a player', 'Role and style can be changed any time.') %}
+{% call page_header('Edit ' ~ player.full_name if editing else 'Add a player', 'Fill in the details. You can change everything later.') %}
   <a class="btn btn-quiet" href="{{ url_for('players.profile', player_id=player.id) if editing else url_for('players.index') }}">Cancel</a>
 {% endcall %}
 
@@ -16,81 +16,99 @@
   <div class="form-banner" role="alert">{{ icon('alert', 18) }} <span>Please fix the highlighted fields.</span></div>
 {% endif %}
 
-<form method="post" class="player-form" novalidate
-      action="{{ url_for('players.edit', player_id=player.id) if editing else url_for('players.new') }}">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="pf-layout">
+  <form method="post" class="player-form" novalidate
+        action="{{ url_for('players.edit', player_id=player.id) if editing else url_for('players.new') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-  <section class="panel">
-    <h2 class="panel-title">Basic details</h2>
-    <div class="form-grid">
-      <div class="pf-field {% if errors.full_name %}has-error{% endif %}">
-        <label class="pf-label" for="full_name">Full name</label>
-        <input class="input" id="full_name" name="full_name" type="text" maxlength="100" required
-               autofocus autocomplete="off" value="{{ form.full_name }}" placeholder="e.g. Arjun Mehta">
-        {% if errors.full_name %}<p class="pf-error">{{ errors.full_name }}</p>{% endif %}
+    <section class="panel">
+      <h2 class="panel-title"><span class="step-no">1</span> Basic details</h2>
+      <div class="form-grid">
+        <div class="pf-field {% if errors.full_name %}has-error{% endif %}">
+          <label class="pf-label" for="full_name">Full name</label>
+          <input class="input" id="full_name" name="full_name" type="text" maxlength="100" required
+                 autofocus autocomplete="off" value="{{ form.full_name }}" placeholder="e.g. Arjun Mehta">
+          {% if errors.full_name %}<p class="pf-error">{{ errors.full_name }}</p>{% endif %}
+        </div>
+        <div class="pf-field {% if errors.nickname %}has-error{% endif %}">
+          <label class="pf-label" for="nickname">Nickname <span class="pf-opt">optional</span></label>
+          <input class="input" id="nickname" name="nickname" type="text" maxlength="50"
+                 autocomplete="off" value="{{ form.nickname }}" placeholder="e.g. AJ">
+          {% if errors.nickname %}<p class="pf-error">{{ errors.nickname }}</p>{% endif %}
+        </div>
+        <div class="pf-field {% if errors.date_of_birth %}has-error{% endif %}">
+          <label class="pf-label" for="date_of_birth">Date of birth <span class="pf-opt">optional</span></label>
+          <input class="input" id="date_of_birth" name="date_of_birth" type="date" min="1900-01-01"
+                 max="{{ today }}" value="{{ form.date_of_birth }}">
+          {% if errors.date_of_birth %}<p class="pf-error">{{ errors.date_of_birth }}</p>{% endif %}
+        </div>
       </div>
-      <div class="pf-field {% if errors.nickname %}has-error{% endif %}">
-        <label class="pf-label" for="nickname">Nickname <span class="pf-opt">optional</span></label>
-        <input class="input" id="nickname" name="nickname" type="text" maxlength="50"
-               autocomplete="off" value="{{ form.nickname }}" placeholder="e.g. AJ">
-        {% if errors.nickname %}<p class="pf-error">{{ errors.nickname }}</p>{% endif %}
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title"><span class="step-no">2</span> Role</h2>
+      <div class="pf-field {% if errors.role %}has-error{% endif %}">
+        {{ role_cards('role', roles, form.role) }}
+        {% if errors.role %}<p class="pf-error">{{ errors.role }}</p>{% endif %}
       </div>
-      <div class="pf-field {% if errors.date_of_birth %}has-error{% endif %}">
-        <label class="pf-label" for="date_of_birth">Date of birth <span class="pf-opt">optional</span></label>
-        <input class="input" id="date_of_birth" name="date_of_birth" type="date" min="1900-01-01"
-               max="{{ today }}" value="{{ form.date_of_birth }}">
-        {% if errors.date_of_birth %}<p class="pf-error">{{ errors.date_of_birth }}</p>{% endif %}
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title"><span class="step-no">3</span> Batting</h2>
+      <div class="pf-field {% if errors.batting_hand %}has-error{% endif %}">
+        <span class="pf-label">Batting hand</span>
+        {{ choices('batting_hand', hands, form.batting_hand) }}
+        {% if errors.batting_hand %}<p class="pf-error">{{ errors.batting_hand }}</p>{% endif %}
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="panel">
-    <h2 class="panel-title">Role and batting</h2>
-    <div class="pf-field {% if errors.role %}has-error{% endif %}">
-      <span class="pf-label">Role</span>
-      {{ choices('role', roles, form.role) }}
-      {% if errors.role %}<p class="pf-error">{{ errors.role }}</p>{% endif %}
-    </div>
-    <div class="pf-field {% if errors.batting_hand %}has-error{% endif %}">
-      <span class="pf-label">Batting hand</span>
-      {{ choices('batting_hand', hands, form.batting_hand) }}
-      {% if errors.batting_hand %}<p class="pf-error">{{ errors.batting_hand }}</p>{% endif %}
-    </div>
-  </section>
+    <section class="panel">
+      <h2 class="panel-title"><span class="step-no">4</span> Bowling <span class="requirement" data-bowling-requirement>Optional</span></h2>
+      <div class="pf-field {% if errors.bowling_arm %}has-error{% endif %}">
+        <span class="pf-label">Bowling arm</span>
+        {{ choices('bowling_arm', arms, form.bowling_arm) }}
+        {% if errors.bowling_arm %}<p class="pf-error">{{ errors.bowling_arm }}</p>{% endif %}
+      </div>
+      <div class="pf-field {% if errors.bowling_style %}has-error{% endif %}" data-style-group>
+        <span class="pf-label">Bowling style</span>
+        {{ choices('bowling_style', styles, form.bowling_style) }}
+        {% if errors.bowling_style %}<p class="pf-error">{{ errors.bowling_style }}</p>{% endif %}
+      </div>
+    </section>
 
-  <section class="panel">
-    <h2 class="panel-title">Bowling <span class="requirement" data-bowling-requirement>Optional</span></h2>
-    <div class="pf-field {% if errors.bowling_arm %}has-error{% endif %}">
-      <span class="pf-label">Bowling arm</span>
-      {{ choices('bowling_arm', arms, form.bowling_arm) }}
-      {% if errors.bowling_arm %}<p class="pf-error">{{ errors.bowling_arm }}</p>{% endif %}
-    </div>
-    <div class="pf-field {% if errors.bowling_style %}has-error{% endif %}">
-      <label class="pf-label" for="bowling_style">Bowling style</label>
-      <select class="select select-wide" id="bowling_style" name="bowling_style" data-style-select
-              {% if form.bowling_arm == 'none' %}disabled{% endif %}>
-        {% for value, label in styles %}
-          <option value="{{ value }}" {% if form.bowling_style == value %}selected{% endif %}>{{ 'Select a style' if value == 'none' else label }}</option>
-        {% endfor %}
-      </select>
-      {% if errors.bowling_style %}<p class="pf-error">{{ errors.bowling_style }}</p>{% endif %}
-    </div>
-  </section>
+    <section class="panel">
+      <h2 class="panel-title"><span class="step-no">5</span> Notes <span class="pf-opt">optional</span></h2>
+      <div class="pf-field {% if errors.notes %}has-error{% endif %}">
+        <textarea class="input textarea" name="notes" rows="3" maxlength="1000" data-counter-source
+                  placeholder="Anything worth remembering about this player">{{ form.notes }}</textarea>
+        <p class="pf-count"><span data-counter>0</span> / 1000</p>
+        {% if errors.notes %}<p class="pf-error">{{ errors.notes }}</p>{% endif %}
+      </div>
+    </section>
 
-  <section class="panel">
-    <h2 class="panel-title">Notes <span class="pf-opt">optional</span></h2>
-    <div class="pf-field {% if errors.notes %}has-error{% endif %}">
-      <textarea class="input textarea" name="notes" rows="3" maxlength="1000"
-                placeholder="Anything worth remembering about this player">{{ form.notes }}</textarea>
-      {% if errors.notes %}<p class="pf-error">{{ errors.notes }}</p>{% endif %}
+    <div class="form-actions">
+      <button class="btn btn-primary btn-lg" type="submit">{{ icon('check', 18) }} {{ 'Save changes' if editing else 'Add player' }}</button>
+      {% if not editing %}
+        <button class="btn btn-outline-dark btn-lg" type="submit" name="again" value="1">Add and create another</button>
+      {% endif %}
+      <a class="btn btn-quiet btn-lg" href="{{ url_for('players.profile', player_id=player.id) if editing else url_for('players.index') }}">Cancel</a>
     </div>
-  </section>
+  </form>
 
-  <div class="form-actions">
-    <button class="btn btn-primary btn-lg" type="submit">{{ 'Save changes' if editing else 'Add player' }}</button>
-    {% if not editing %}
-      <button class="btn btn-outline-dark btn-lg" type="submit" name="again" value="1">Add and create another</button>
-    {% endif %}
-  </div>
-</form>
+  <aside class="pf-preview" aria-label="Live preview">
+    <p class="pf-preview-label">Live preview</p>
+    <div class="preview-card">
+      <span class="avatar-sq avatar-xl av-1" data-pv-avatar>?</span>
+      <h3 data-pv-name>{{ form.full_name or 'New player' }}</h3>
+      <p class="muted" data-pv-nick hidden></p>
+      <span class="badge badge-batter" data-pv-role>Batter</span>
+      <dl class="pv-list">
+        <dt>Batting</dt><dd data-pv-batting>-</dd>
+        <dt>Bowling</dt><dd data-pv-bowling>-</dd>
+        <dt>Age</dt><dd data-pv-age>-</dd>
+      </dl>
+    </div>
+    <p class="pf-tip">{{ icon('shield-check', 16) }} Bowling style switches on once you pick a bowling arm.</p>
+  </aside>
+</div>
 {% endblock %}

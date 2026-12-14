@@ -1,11 +1,12 @@
-"""Players: list, add, edit, profile, archive, delete and bulk actions."""
+"""Players: list, add, edit, profile, archive, delete, bulk actions and export."""
 from datetime import date
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
-from flask_login import login_required
+from flask import Blueprint, Response, flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_required
 
 from app.models.player import BATTING_HANDS, BOWLING_ARMS, BOWLING_STYLES, ROLES, Player
 from app.services import player_service as svc
+from app.services.auth_service import record_audit
 from app.utils.security import is_safe_redirect_url
 
 bp = Blueprint("players", __name__)
@@ -58,7 +59,7 @@ def _render_form(player, form, errors, status=200):
         roles=ROLES,
         hands=BATTING_HANDS,
         arms=BOWLING_ARMS,
-        styles=BOWLING_STYLES,
+        styles=[style for style in BOWLING_STYLES if style[0] != "none"],
         today=date.today().isoformat(),
     )
     return page, status
@@ -187,3 +188,32 @@ def bulk():
     else:
         flash("That action is not available.", "error")
     return redirect(destination)
+
+@bp.post("/players/export")
+@login_required
+def export():
+    """Download the selected players as CSV or JSON."""
+    ids = svc.parse_ids(request.form.getlist("ids"))
+    players = svc.selected_players(ids)
+    if not players:
+        flash("Select at least one player first.", "error")
+        return redirect(_back(url_for("players.index")))
+
+    fmt = "json" if request.form.get("format") == "json" else "csv"
+    if fmt == "json":
+        body, mimetype = svc.export_json(players), "application/json"
+    else:
+        body, mimetype = svc.export_csv(players), "text/csv"
+
+    record_audit(
+        "players_exported",
+        user_id=current_user.id,
+        details={"count": len(players), "format": fmt},
+        ip_address=request.remote_addr,
+    )
+    filename = f"cricpro-players-{date.today().isoformat()}.{fmt}"
+    return Response(
+        body,
+        mimetype=mimetype,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

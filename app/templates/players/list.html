@@ -60,22 +60,6 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
 
-    <div class="bulk-bar" data-bulk-bar hidden>
-      <span class="bulk-count" data-bulk-count>0 selected</span>
-      <div class="bulk-actions">
-        {% if filters.status != 'archived' %}
-          <button class="btn btn-outline-dark btn-small" type="submit" name="action" value="archive">{{ icon('archive', 16) }} Archive</button>
-        {% endif %}
-        {% if filters.status != 'active' %}
-          <button class="btn btn-outline-dark btn-small" type="submit" name="action" value="restore">{{ icon('undo', 16) }} Restore</button>
-        {% endif %}
-        <button class="btn btn-danger btn-small" type="submit" name="action" value="delete"
-                data-confirm-template="Delete {n} selected? Their stats are deleted too. This cannot be undone."
-                data-confirm-title="Delete players?" data-confirm-label="Delete">{{ icon('trash', 16) }} Delete</button>
-        <button class="btn btn-quiet btn-small" type="button" data-bulk-clear>Clear</button>
-      </div>
-    </div>
-
     <section class="panel panel-flush">
       <div class="table-wrap">
         <table class="data-table" data-select-table>
@@ -125,6 +109,26 @@
         {{ pager(page, 'players.index', filters.query_args) }}
       </div>
     </section>
+
+    <div class="selbar" data-selbar aria-hidden="true" role="region" aria-label="Actions for selected players">
+      <div class="selbar-inner">
+        <span class="sel-count"><strong data-sel-count>0</strong> selected</span>
+        <button type="button" class="sel-btn" data-sel-toggle>{{ icon('check', 16) }}<span data-sel-toggle-text>Select all</span></button>
+        <span class="sel-sep" aria-hidden="true"></span>
+        <button type="submit" class="sel-btn" formaction="{{ url_for('players.export') }}" name="format" value="csv">{{ icon('download', 16) }}<span>Export CSV</span></button>
+        <button type="submit" class="sel-btn" formaction="{{ url_for('players.export') }}" name="format" value="json">{{ icon('download', 16) }}<span>Export JSON</span></button>
+        {% if filters.status != 'archived' %}
+          <button type="submit" class="sel-btn" name="action" value="archive">{{ icon('archive', 16) }}<span>Archive</span></button>
+        {% endif %}
+        {% if filters.status != 'active' %}
+          <button type="submit" class="sel-btn" name="action" value="restore">{{ icon('undo', 16) }}<span>Restore</span></button>
+        {% endif %}
+        <button type="submit" class="sel-btn sel-btn-danger" name="action" value="delete"
+                data-confirm-template="Delete {n}? Their stats are deleted too. This cannot be undone."
+                data-confirm-title="Delete players?" data-confirm-label="Delete">{{ icon('trash', 16) }}<span>Delete</span></button>
+        <button type="button" class="sel-btn sel-btn-icon" data-sel-clear aria-label="Clear selection" title="Clear selection (Esc)">{{ icon('close', 16) }}</button>
+      </div>
+    </div>
   </form>
 {% endif %}
 
