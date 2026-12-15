@@ -2,6 +2,7 @@
 {% from "components/icons.html" import icon %}
 {% from "components/ui.html" import role_badge %}
 {% from "components/stats_table.html" import stats_table %}
+{% from "components/charts.html" import bar_chart, donut_chart %}
 {% set tab_icons = {'batting': 'target', 'bowling': 'ball', 'fielding': 'shield-check'} %}
 {% block title %}{{ player.full_name }} · CricPro{% endblock %}
 {% block page_title %}Player profile{% endblock %}
@@ -62,6 +63,15 @@
     </article>
   {% endfor %}
 </div>
+
+{% if has_stats %}
+<section class="chart-grid" aria-label="Career charts">
+  {{ bar_chart(charts.runs) }}
+  {{ donut_chart(charts.scoring) }}
+  {{ bar_chart(charts.wickets) }}
+  {{ bar_chart(charts.milestones) }}
+</section>
+{% endif %}
 
 <section class="panel panel-flush" id="stats">
   <header class="panel-head stats-head">

@@ -1,0 +1,46 @@
+{% macro bar_chart(chart) -%}
+<figure class="chart-card">
+  <figcaption><strong>{{ chart.title }}</strong><small>{{ chart.subtitle }}</small></figcaption>
+  {% if chart.empty %}
+    <p class="chart-empty muted small">No data yet</p>
+  {% else %}
+    <svg class="chart-svg" viewBox="0 0 320 {{ chart.height }}" role="img" aria-label="{{ chart.title }}">
+      {% for bar in chart.bars %}
+        <text class="ch-label" x="0" y="{{ bar.y + 18 }}">{{ bar.label }}</text>
+        <rect class="ch-track" x="64" y="{{ bar.y + 5 }}" width="200" height="16" rx="4"/>
+        <rect class="ch-bar" x="64" y="{{ bar.y + 5 }}" width="{{ bar.length }}" height="16" rx="4"/>
+        <text class="ch-value" x="272" y="{{ bar.y + 18 }}">{{ bar.value }}</text>
+      {% endfor %}
+    </svg>
+  {% endif %}
+</figure>
+{%- endmacro %}
+
+{% macro donut_chart(chart) -%}
+<figure class="chart-card">
+  <figcaption><strong>{{ chart.title }}</strong><small>{{ chart.subtitle }}</small></figcaption>
+  {% if chart.empty %}
+    <p class="chart-empty muted small">No data yet</p>
+  {% else %}
+    <div class="donut-wrap">
+      <svg class="donut-svg" viewBox="0 0 120 120" role="img" aria-label="{{ chart.title }}">
+        <g transform="rotate(-90 60 60)">
+          <circle class="ch-ring" cx="60" cy="60" r="44" fill="none" stroke-width="16"/>
+          {% for s in chart.slices %}
+            <circle class="ch-slice sl-{{ s.tone }}" cx="60" cy="60" r="44" fill="none" stroke-width="16"
+                    pathLength="100" stroke-dasharray="{{ s.share }} {{ 100 - s.share }}"
+                    stroke-dashoffset="{{ -s.offset }}"/>
+          {% endfor %}
+        </g>
+        <text class="ch-center" x="60" y="58" text-anchor="middle">{{ chart.total }}</text>
+        <text class="ch-center-sub" x="60" y="72" text-anchor="middle">runs</text>
+      </svg>
+      <ul class="legend">
+        {% for s in chart.slices %}
+          <li><span class="dot sl-{{ s.tone }}-bg"></span>{{ s.label }}<b>{{ s.value }}</b><small>{{ '%.0f'|format(s.share) }}%</small></li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+</figure>
+{%- endmacro %}

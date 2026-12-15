@@ -40,12 +40,21 @@
   <h2 class="section-title">Quick actions</h2>
   <div class="action-grid">
     {% for action in actions %}
-      <span class="action-card is-disabled" aria-disabled="true">
-        <span class="action-icon">{{ icon(action.icon, 24) }}</span>
-        <strong>{{ action.title }}</strong>
-        <small>{{ action.text }}</small>
-        <em class="tag">{{ action.phase }}</em>
-      </span>
+      {% if action.url %}
+        <a class="action-card" href="{{ action.url }}">
+          <span class="action-icon">{{ icon(action.icon, 24) }}</span>
+          <strong>{{ action.title }}</strong>
+          <small>{{ action.text }}</small>
+          <em class="tag tag-dark">{{ action.phase }}</em>
+        </a>
+      {% else %}
+        <span class="action-card is-disabled" aria-disabled="true">
+          <span class="action-icon">{{ icon(action.icon, 24) }}</span>
+          <strong>{{ action.title }}</strong>
+          <small>{{ action.text }}</small>
+          <em class="tag">{{ action.phase }}</em>
+        </span>
+      {% endif %}
     {% endfor %}
   </div>
 </section>
@@ -97,10 +106,27 @@
 
     <section class="panel">
       <header class="panel-head"><h2>Top performers</h2></header>
-      <div class="empty empty-small">
-        <span class="empty-icon">{{ icon('trophy', 26) }}</span>
-        <p class="muted">Leading run-scorers and wicket-takers will appear after your first match.</p>
-      </div>
+      {% if top_runs or top_wickets %}
+        <h3 class="mini-head">Most runs</h3>
+        <ol class="leaders">
+          {% for p in top_runs %}
+            <li><a href="{{ url_for('players.profile', player_id=p.id) }}">{{ p.name }}</a><b>{{ p.value }}</b></li>
+          {% endfor %}
+        </ol>
+        {% if top_wickets %}
+          <h3 class="mini-head">Most wickets</h3>
+          <ol class="leaders">
+            {% for p in top_wickets %}
+              <li><a href="{{ url_for('players.profile', player_id=p.id) }}">{{ p.name }}</a><b>{{ p.value }}</b></li>
+            {% endfor %}
+          </ol>
+        {% endif %}
+      {% else %}
+        <div class="empty empty-small">
+          <span class="empty-icon">{{ icon('trophy', 26) }}</span>
+          <p class="muted">Add career stats to a player and your leaders appear here.</p>
+        </div>
+      {% endif %}
     </section>
 
     <section class="panel panel-note">

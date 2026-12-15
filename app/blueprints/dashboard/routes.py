@@ -7,6 +7,7 @@ from sqlalchemy import text
 
 from app.extensions import db
 from app.models.audit import AuditLog
+from app.services import dashboard_service
 
 bp = Blueprint("dashboard", __name__)
 
@@ -32,11 +33,12 @@ def landing():
 @login_required
 def index():
     # Real counts arrive in Phase 2/3 (Team.scoped(), Player.scoped(), ...).
+    totals = dashboard_service.summary()
     stats = [
         {"label": "Matches", "value": 0, "icon": "matches", "tone": "green"},
         {"label": "Teams", "value": 0, "icon": "teams", "tone": "blue"},
-        {"label": "Players", "value": 0, "icon": "players", "tone": "amber"},
-        {"label": "Runs scored", "value": 0, "icon": "target", "tone": "red"},
+        {"label": "Players", "value": totals.players, "icon": "players", "tone": "amber"},
+        {"label": "Career runs", "value": totals.runs, "icon": "target", "tone": "red"},
     ]
     actions = [
         {
@@ -49,7 +51,8 @@ def index():
             "title": "Add players",
             "text": "Build player profiles",
             "icon": "players",
-            "phase": "Phase 2",
+            "phase": "Ready",
+            "url": "url_for(players.new)",
         },
         {
             "title": "New tournament",
@@ -65,10 +68,26 @@ def index():
         },
     ]
     checklist = [
-        {"title": "Sign in with Google", "text": "Your private workspace is ready", "done": True},
-        {"title": "Create your first team", "text": "Name it and pick a colour", "done": False},
-        {"title": "Add your players", "text": "Roles, batting and bowling style", "done": False},
-        {"title": "Score your first match", "text": "Ball by ball, with live stats", "done": False},
+        {
+            "title": "Sign in with Google",
+            "text": "Your private workspace is ready",
+            "done": True,
+        },
+        {
+            "title": "Create your first team",
+            "text": "Name it and pick a colour",
+            "done": False,
+        },
+        {
+            "title": "Add your players",
+            "text": "Roles, batting and bowling style",
+            "done": totals.players > 0,
+        },
+        {
+            "title": "Score your first match",
+            "text": "Ball by ball, with live stats",
+            "done": False,
+        },
     ]
     return render_template(
         "dashboard/index.html",
@@ -78,6 +97,8 @@ def index():
         actions=actions,
         checklist=checklist,
         done_count=sum(1 for item in checklist if item["done"]),
+        top_runs=dashboard_service.top_run_scorers(),
+        top_wickets=dashboard_service.top_wicket_takers(),
     )
 
 

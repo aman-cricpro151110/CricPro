@@ -6,9 +6,9 @@ from flask_login import current_user, login_required
 
 from app.models.player import BATTING_HANDS, BOWLING_ARMS, BOWLING_STYLES, ROLES, Player
 from app.rules import FORMAT_KEYS, FORMAT_LABELS
+from app.services import player_charts, stats_export, stats_tables
 from app.services import player_service as svc
 from app.services import player_stats_service as stats_svc
-from app.services import stats_export, stats_tables
 from app.services.auth_service import record_audit
 from app.utils.security import is_safe_redirect_url
 
@@ -133,6 +133,7 @@ def profile(player_id: int):
         tables=stats_tables.build_player_tables(by_format),
         headline=stats_tables.headline_stats(by_format),
         has_stats=stats_tables.any_data(by_format),
+        charts=player_charts.build_charts(by_format),
     )
 
 
