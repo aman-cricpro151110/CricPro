@@ -7,6 +7,7 @@
 
 {% block content %}
 {% call page_header("Players", "Everyone you track, with their roles and styles.") %}
+  <a class="btn btn-outline-dark" href="{{ url_for('players.import_players') }}">{{ icon('upload', 18) }} Import</a>
   <a class="btn btn-primary" href="{{ url_for('players.new') }}">{{ icon('plus', 18) }} Add player</a>
 {% endcall %}
 

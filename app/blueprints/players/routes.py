@@ -4,9 +4,17 @@ from datetime import date
 from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app.models.player import BATTING_HANDS, BOWLING_ARMS, BOWLING_STYLES, ROLES, Player
+from app.models.player import (
+    BATTING_HANDS,
+    BOWLING_ARMS,
+    BOWLING_STYLES,
+    ROLE_LABELS,
+    ROLES,
+    Player,
+)
 from app.rules import FORMAT_KEYS, FORMAT_LABELS
 from app.services import player_charts, stats_export, stats_tables
+from app.services import player_import_service as import_svc
 from app.services import player_service as svc
 from app.services import player_stats_service as stats_svc
 from app.services.auth_service import record_audit
@@ -307,6 +315,106 @@ def download_stats(player_id: int):
         ip_address=request.remote_addr,
     )
     filename = f"cricpro-{stats_export.safe_slug(player.full_name)}-{which}-stats.{fmt}"
+    return Response(
+        body,
+        mimetype=mimetype,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+# ----------------------------------------------------------- import / export
+
+
+@bp.route("/players/import", methods=["GET", "POST"])
+@login_required
+def import_players():
+    if request.method == "POST":
+        try:
+            rows, ignored, filename = import_svc.read_upload(request.files.get("file"))
+        except import_svc.ImportFileError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("players.import_players"))
+        token = import_svc.stage(rows, filename, ignored)
+        return redirect(url_for("players.import_preview", token=token))
+    return render_template("players/import.html")
+
+
+@bp.get("/players/import/template")
+@login_required
+def import_template():
+    fmt = "json" if request.args.get("format") == "json" else "csv"
+    body, mimetype = import_svc.template_file(fmt)
+    return Response(
+        body,
+        mimetype=mimetype,
+        headers={
+            "Content-Disposition": f'attachment; filename="cricpro-players-template.{fmt}"'
+        },
+    )
+
+
+@bp.get("/players/import/<token>")
+@login_required
+def import_preview(token: str):
+    staged = import_svc.load(token)
+    if staged is None:
+        abort(404)
+    rows = staged["rows"]
+    import_svc.annotate(rows)
+    return render_template(
+        "players/import_preview.html",
+        token=token,
+        staged=staged,
+        rows=rows,
+        summary=import_svc.summarise(rows),
+        role_labels=ROLE_LABELS,
+    )
+
+
+@bp.post("/players/import/<token>/confirm")
+@login_required
+def import_confirm(token: str):
+    staged = import_svc.load(token)
+    if staged is None:
+        abort(404)
+    mode = "update" if request.form.get("duplicates") == "update" else "skip"
+    result = import_svc.apply_import(staged["rows"], mode, ip_address=request.remote_addr)
+    import_svc.discard(token)
+
+    parts = []
+    if result["created"]:
+        parts.append(f"{result['created']} added")
+    if result["updated"]:
+        parts.append(f"{result['updated']} updated")
+    if result["skipped"]:
+        parts.append(f"{result['skipped']} already existed and were skipped")
+    if result["invalid"]:
+        parts.append(f"{result['invalid']} had problems and were skipped")
+    flash("Import finished: " + (", ".join(parts) or "nothing to import") + ".", "success")
+    return redirect(url_for("players.index"))
+
+
+@bp.post("/players/import/<token>/cancel")
+@login_required
+def import_cancel(token: str):
+    if import_svc.load(token) is not None:
+        import_svc.discard(token)
+    flash("Import cancelled. Nothing was saved.", "info")
+    return redirect(url_for("players.import_players"))
+
+
+@bp.get("/players/export/all")
+@login_required
+def export_all():
+    """Every player with all their stats, in the same format the importer reads."""
+    fmt = "json" if request.args.get("format") == "json" else "csv"
+    body, mimetype = import_svc.export_all(fmt)
+    record_audit(
+        "players_exported_all",
+        user_id=current_user.id,
+        details={"format": fmt},
+        ip_address=request.remote_addr,
+    )
+    filename = f"cricpro-all-players-{date.today().isoformat()}.{fmt}"
     return Response(
         body,
         mimetype=mimetype,

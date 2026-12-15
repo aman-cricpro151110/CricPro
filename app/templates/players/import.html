@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui.html" import page_header %}
+{% block title %}Import players · CricPro{% endblock %}
+{% block page_title %}Import players{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/import.js') }}" defer></script>{% endblock %}
+
+{% block content %}
+<p class="crumb"><a href="{{ url_for('players.index') }}">{{ icon('arrow-left', 16) }} All players</a></p>
+{{ page_header('Import players', 'Add many players, and their career stats, from a CSV or JSON file.') }}
+
+<div class="import-grid">
+  <section class="panel">
+    <h2 class="panel-title"><span class="step-no">1</span> Choose a file</h2>
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('players.import_players') }}" class="import-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="dropzone" for="import-file">
+        <span class="dz-icon">{{ icon('upload', 28) }}</span>
+        <strong data-file-name>Click to choose a .csv or .json file</strong>
+        <small>Up to 500 players and 1 MB. You review everything before it is saved.</small>
+        <input id="import-file" type="file" name="file" accept=".csv,.json" required>
+      </label>
+      <button class="btn btn-primary btn-lg" type="submit">{{ icon('check', 18) }} Check file</button>
+    </form>
+  </section>
+
+  <aside class="import-side">
+    <section class="panel">
+      <h2 class="panel-title">Start from a template</h2>
+      <p class="muted small">Two sample rows show the layout. Delete them before you import.</p>
+      <div class="dl-row">
+        <a class="btn btn-outline-dark btn-small" href="{{ url_for('players.import_template', format='csv') }}">{{ icon('download', 16) }} CSV template</a>
+        <a class="btn btn-outline-dark btn-small" href="{{ url_for('players.import_template', format='json') }}">{{ icon('download', 16) }} JSON template</a>
+      </div>
+    </section>
+    <section class="panel">
+      <h2 class="panel-title">Export everything</h2>
+      <p class="muted small">All your players, archived ones too, with every format's stats. This file imports back cleanly, so it also works as a backup.</p>
+      <div class="dl-row">
+        <a class="btn btn-outline-dark btn-small" href="{{ url_for('players.export_all', format='csv') }}">{{ icon('download', 16) }} CSV</a>
+        <a class="btn btn-outline-dark btn-small" href="{{ url_for('players.export_all', format='json') }}">{{ icon('download', 16) }} JSON</a>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<section class="panel">
+  <h2 class="panel-title">How the file should look</h2>
+  <ul class="tips">
+    <li><strong>Only the name is required.</strong> Role defaults to batter and batting hand to right-hand.</li>
+    <li><strong>Dates</strong> can be <code>2000-05-17</code> or <code>17/05/2000</code> (day first).</li>
+    <li><strong>Roles:</strong> batter, bowler, all-rounder, wicketkeeper. <strong>Bowlers and all-rounders</strong> need a bowling arm and style.</li>
+    <li><strong>Career stats:</strong> add a <code>format</code> column (<code>t20</code>, <code>odi</code>, <code>test</code> or <code>custom</code>) and stat columns such as <code>bat_runs</code>. Use one row per format and repeat the player's name and date of birth. In JSON, use a <code>"stats"</code> object instead.</li>
+    <li><strong>Duplicates</strong> are players with the same name and the same date of birth (or a missing one). You choose to skip or update them on the next screen.</li>
+  </ul>
+</section>
+{% endblock %}

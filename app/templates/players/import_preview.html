@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui.html" import page_header %}
+{% block title %}Review import · CricPro{% endblock %}
+{% block page_title %}Review import{% endblock %}
+
+{% block content %}
+<p class="crumb"><a href="{{ url_for('players.import_players') }}">{{ icon('arrow-left', 16) }} Choose another file</a></p>
+{{ page_header('Review your import', 'File: ' ~ staged.filename ~ '. Nothing is saved until you confirm.') }}
+
+<div class="tiles" aria-label="Import summary">
+  <article class="tile"><p class="tile-label">Rows</p><p class="tile-value">{{ summary.total }}</p><p class="tile-sub">in the file</p></article>
+  <article class="tile"><p class="tile-label">New</p><p class="tile-value">{{ summary.new }}</p><p class="tile-sub">will be added</p></article>
+  <article class="tile"><p class="tile-label">Already exist</p><p class="tile-value">{{ summary.duplicates }}</p><p class="tile-sub">skip or update</p></article>
+  <article class="tile"><p class="tile-label">Need fixing</p><p class="tile-value">{{ summary.errors }}</p><p class="tile-sub">will be skipped</p></article>
+</div>
+
+{% if staged.ignored %}
+  <div class="form-banner banner-info" role="status">{{ icon('alert', 18) }} <span>These columns were not recognised and were ignored: {{ staged.ignored|join(', ') }}.</span></div>
+{% endif %}
+{% if summary.errors %}
+  <div class="form-banner" role="alert">{{ icon('alert', 18) }} <span>{{ summary.errors }} row{{ '' if summary.errors == 1 else 's' }} below need fixing and will be skipped. Fix them in your file and upload it again, or import the rest.</span></div>
+{% endif %}
+
+<section class="panel panel-flush">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th class="num">Row</th>
+          <th>Player</th>
+          <th>Role</th>
+          <th class="col-jersey">No.</th>
+          <th>Stats</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr class="{% if row.errors %}imp-row-error{% endif %}">
+            <td class="num">{{ row.line }}</td>
+            <td><strong>{{ row.name or '(no name)' }}</strong></td>
+            <td>{{ role_labels.get(row.role, row.role or '-') }}</td>
+            <td class="col-jersey">{{ row.jersey or '-' }}</td>
+            <td>{% for fmt in row.stats %}<span class="tag tag-dark">{{ fmt|upper }}</span> {% else %}-{% endfor %}</td>
+            <td>
+              {% if row.errors %}
+                <span class="imp imp-err">Needs fixing</span>
+                <ul class="row-errors">{% for message in row.errors %}<li>{{ message }}</li>{% endfor %}</ul>
+              {% elif row.duplicate %}
+                <span class="imp imp-dup">Already exists</span>
+                <small class="muted">matches {{ row.duplicate }}</small>
+              {% else %}
+                <span class="imp imp-new">New</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<form method="post" class="panel import-confirm" action="{{ url_for('players.import_confirm', token=token) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if summary.duplicates %}
+    <p class="pf-label">{{ summary.duplicates }} player{{ '' if summary.duplicates == 1 else 's' }} already exist. What should happen to them?</p>
+    <div class="choice-group">
+      <label class="choice"><input type="radio" name="duplicates" value="skip" checked><span>Skip them</span></label>
+      <label class="choice"><input type="radio" name="duplicates" value="update"><span>Update them from the file</span></label>
+    </div>
+  {% endif %}
+  <div class="form-actions">
+    <button class="btn btn-primary btn-lg" type="submit" {% if not summary.new and not summary.duplicates %}disabled{% endif %}>{{ icon('check', 18) }} Import players</button>
+    <button class="btn btn-quiet btn-lg" type="submit" formaction="{{ url_for('players.import_cancel', token=token) }}">Cancel import</button>
+  </div>
+</form>
+{% endblock %}
