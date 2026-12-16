@@ -1,0 +1,30 @@
+{% macro form_chart(chart) -%}
+<figure class="chart-card form-card">
+  <figcaption>
+    <strong>Recent form</strong>
+    <small>Runs in the last {{ chart.bars|length }} innings, oldest to newest</small>
+  </figcaption>
+  {% if chart.empty %}
+    <p class="chart-empty muted small">Add innings to see your form</p>
+  {% else %}
+    <svg class="chart-svg" viewBox="0 0 320 146" role="img" aria-label="Recent form: runs per innings">
+      <line class="fm-base" x1="6" y1="120" x2="314" y2="120"/>
+      {% if chart.avg_y is not none %}
+        <line class="fm-avg" x1="6" y1="{{ chart.avg_y }}" x2="314" y2="{{ chart.avg_y }}"/>
+      {% endif %}
+      {% for b in chart.bars %}
+        <rect class="fm-bar fm-{{ b.tone }}" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.width }}" height="{{ b.height }}" rx="3"/>
+        <text class="fm-val" x="{{ b.cx }}" y="{{ b.text_y }}" text-anchor="middle">{{ b.label }}</text>
+        <text class="fm-date" x="{{ b.cx }}" y="136" text-anchor="middle">{{ b.date_text }}</text>
+      {% endfor %}
+    </svg>
+    <ul class="fm-key">
+      <li><span class="dot fm-normal-bg"></span>Under 50</li>
+      <li><span class="dot fm-fifty-bg"></span>50+</li>
+      <li><span class="dot fm-hundred-bg"></span>100+</li>
+      <li><span class="dot fm-duck-bg"></span>Duck</li>
+      <li><span class="fm-dash"></span>Average</li>
+    </ul>
+  {% endif %}
+</figure>
+{%- endmacro %}

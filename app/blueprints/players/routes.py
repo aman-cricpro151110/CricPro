@@ -22,8 +22,9 @@ from app.models.player import (
     ROLES,
     Player,
 )
-from app.rules import FORMAT_KEYS, FORMAT_LABELS
-from app.services import player_charts, stats_export, stats_tables
+from app.rules import FORMAT_KEYS, FORMAT_LABELS, format_choices
+from app.services import form_chart, player_charts, stats_export, stats_tables
+from app.services import innings_service as innings_svc
 from app.services import player_import_service as import_svc
 from app.services import player_photo_service as photo_svc
 from app.services import player_service as svc
@@ -146,6 +147,7 @@ def edit(player_id: int):
 def profile(player_id: int):
     player = Player.get_owned_or_404(player_id)
     by_format = stats_svc.counters_by_format(player)
+    recent = innings_svc.recent(player, innings_svc.TABLE_ROWS)
     return render_template(
         "players/profile.html",
         player=player,
@@ -153,6 +155,9 @@ def profile(player_id: int):
         headline=stats_tables.headline_stats(by_format),
         has_stats=stats_tables.any_data(by_format),
         charts=player_charts.build_charts(by_format),
+        recent=recent,
+        innings_total=innings_svc.count(player),
+        form_data=form_chart.build_form(innings_svc.as_rows(recent[: form_chart.COUNT])),
     )
 
 
@@ -468,3 +473,69 @@ def remove_photo(player_id: int):
     if photo_svc.remove_photo(player, ip_address=request.remote_addr):
         flash("Photo removed.", "info")
     return redirect(url_for("players.profile", player_id=player.id))
+
+# ---------------------------------------------------------------- innings
+
+
+def _render_innings_form(player, item, form, errors, status=200):
+    page = render_template(
+        "players/innings_form.html",
+        player=player,
+        innings=item,
+        form=form,
+        errors=errors,
+        formats=format_choices(),
+        today=date.today().isoformat(),
+    )
+    return page, status
+
+
+def _innings_home(player):
+    return redirect(url_for("players.profile", player_id=player.id, _anchor="innings"))
+
+
+@bp.route("/players/<int:player_id>/innings/new", methods=["GET", "POST"])
+@login_required
+def add_innings(player_id: int):
+    player = Player.get_owned_or_404(player_id)
+    if innings_svc.count(player) >= innings_svc.MAX_PER_PLAYER:
+        flash(
+            f"A player can have up to {innings_svc.MAX_PER_PLAYER} innings. Delete some first.",
+            "error",
+        )
+        return _innings_home(player)
+    if request.method == "POST":
+        values, echo, errors = innings_svc.clean_innings_form(request.form)
+        if errors:
+            return _render_innings_form(player, None, echo, errors, 400)
+        innings_svc.add_innings(player, values, ip_address=request.remote_addr)
+        flash("Innings added.", "success")
+        if request.form.get("again"):
+            return redirect(url_for("players.add_innings", player_id=player.id))
+        return _innings_home(player)
+    return _render_innings_form(player, None, innings_svc.form_defaults(), {})
+
+
+@bp.route("/players/<int:player_id>/innings/<int:innings_id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_innings(player_id: int, innings_id: int):
+    player = Player.get_owned_or_404(player_id)
+    item = innings_svc.get_innings(player, innings_id)
+    if request.method == "POST":
+        values, echo, errors = innings_svc.clean_innings_form(request.form)
+        if errors:
+            return _render_innings_form(player, item, echo, errors, 400)
+        innings_svc.update_innings(player, item, values, ip_address=request.remote_addr)
+        flash("Innings saved.", "success")
+        return _innings_home(player)
+    return _render_innings_form(player, item, innings_svc.form_from(item), {})
+
+
+@bp.post("/players/<int:player_id>/innings/<int:innings_id>/delete")
+@login_required
+def delete_innings(player_id: int, innings_id: int):
+    player = Player.get_owned_or_404(player_id)
+    item = innings_svc.get_innings(player, innings_id)
+    innings_svc.delete_innings(player, item, ip_address=request.remote_addr)
+    flash("Innings deleted.", "info")
+    return _innings_home(player)

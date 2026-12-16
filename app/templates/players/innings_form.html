@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui.html" import page_header %}
+{% from "components/form_fields.html" import choices %}
+{% set editing = innings is not none %}
+{% block title %}{{ 'Edit innings' if editing else 'Add innings' }} · {{ player.full_name }} · CricPro{% endblock %}
+{% block page_title %}{{ 'Edit innings' if editing else 'Add innings' }}{% endblock %}
+
+{% block content %}
+<p class="crumb"><a href="{{ url_for('players.profile', player_id=player.id, _anchor='innings') }}">{{ icon('arrow-left', 16) }} {{ player.full_name }}</a></p>
+{{ page_header('Edit innings' if editing else 'Add an innings', 'A recent batting innings for ' ~ player.full_name ~ '.') }}
+
+{% if errors %}
+  <div class="form-banner" role="alert">{{ icon('alert', 18) }} <span>Please fix the highlighted fields.</span></div>
+{% endif %}
+
+<form method="post" class="player-form stats-form innings-form" novalidate
+      action="{{ url_for('players.edit_innings', player_id=player.id, innings_id=innings.id) if editing else url_for('players.add_innings', player_id=player.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <section class="panel">
+    <h2 class="panel-title"><span class="step-no">1</span> The match</h2>
+    <div class="form-grid">
+      <div class="pf-field {% if errors.played_on %}has-error{% endif %}">
+        <label class="pf-label" for="played_on">Date</label>
+        <input class="input" id="played_on" name="played_on" type="date" min="1900-01-01" max="{{ today }}" value="{{ form.played_on }}" required>
+        {% if errors.played_on %}<p class="pf-error">{{ errors.played_on }}</p>{% endif %}
+      </div>
+      <div class="pf-field {% if errors.opponent %}has-error{% endif %}">
+        <label class="pf-label" for="opponent">Opponent <span class="pf-opt">optional</span></label>
+        <input class="input" id="opponent" name="opponent" type="text" maxlength="80" autocomplete="off" value="{{ form.opponent }}" placeholder="e.g. Titans XI">
+        {% if errors.opponent %}<p class="pf-error">{{ errors.opponent }}</p>{% endif %}
+      </div>
+    </div>
+    <div class="pf-field {% if errors.format_key %}has-error{% endif %}">
+      <span class="pf-label">Format</span>
+      {{ choices('format_key', formats, form.format_key) }}
+      {% if errors.format_key %}<p class="pf-error">{{ errors.format_key }}</p>{% endif %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title"><span class="step-no">2</span> Batting</h2>
+    <div class="stat-fields">
+      {% for name, label, hint in [('runs', 'Runs', '0'), ('balls', 'Balls faced', '0'), ('fours', 'Fours', '0'), ('sixes', 'Sixes', '0')] %}
+        <div class="pf-field sf {% if errors[name] %}has-error{% endif %}">
+          <label class="pf-label" for="f_{{ name }}">{{ label }}</label>
+          <input class="input" id="f_{{ name }}" name="{{ name }}" type="text" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="{{ hint }}" value="{{ form[name] }}"{% if loop.first %} autofocus{% endif %}>
+          {% if errors[name] %}<p class="pf-error">{{ errors[name] }}</p>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <label class="check-line">
+      <input class="check-box" type="checkbox" name="not_out" {% if form.not_out %}checked{% endif %}>
+      <span>Not out</span>
+    </label>
+  </section>
+
+  <div class="form-actions">
+    <button class="btn btn-primary btn-lg" type="submit">{{ icon('check', 18) }} {{ 'Save innings' if editing else 'Add innings' }}</button>
+    {% if not editing %}
+      <button class="btn btn-outline-dark btn-lg" type="submit" name="again" value="1">Add and enter another</button>
+    {% endif %}
+    <a class="btn btn-quiet btn-lg" href="{{ url_for('players.profile', player_id=player.id, _anchor='innings') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

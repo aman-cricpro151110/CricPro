@@ -6,12 +6,13 @@ Run from the project root:
     python -m scripts.seed_demo_data --clear      remove the demo players again
 """
 import sys
+from datetime import date, timedelta
 
 from sqlalchemy import or_
 
 from app import create_app
 from app.extensions import db
-from app.models import Player, PlayerStatsBaseline, User
+from app.models import Player, PlayerInnings, PlayerStatsBaseline, User
 
 DEMO_NOTE = "demo"
 
@@ -154,6 +155,21 @@ def main() -> None:
                 counters = demo_counters(index, role, fmt)
                 player.stats.append(
                     PlayerStatsBaseline(owner_id=user.id, format_key=fmt, **counters)
+                )
+            for k in range(12):
+                runs = (index * 7 + k * 13) % 90
+                player.innings.append(
+                    PlayerInnings(
+                        owner_id=user.id,
+                        played_on=date.today() - timedelta(days=7 * (12 - k)),
+                        format_key="t20",
+                        opponent=f"Team {k + 1}",
+                        runs=runs,
+                        balls=runs * 100 // 135 + 2,
+                        fours=runs // 12,
+                        sixes=runs // 40,
+                        not_out=k % 5 == 4,
+                    )
                 )
             db.session.add(player)
         db.session.commit()

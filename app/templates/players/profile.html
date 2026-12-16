@@ -3,6 +3,7 @@
 {% from "components/ui.html" import role_badge, avatar %}
 {% from "components/stats_table.html" import stats_table %}
 {% from "components/charts.html" import bar_chart, donut_chart %}
+{% from "components/form_chart.html" import form_chart %}
 {% set tab_icons = {'batting': 'target', 'bowling': 'ball', 'fielding': 'shield-check'} %}
 {% block title %}{{ player.full_name }} · CricPro{% endblock %}
 {% block page_title %}Player profile{% endblock %}
@@ -88,6 +89,83 @@
   {{ bar_chart(charts.milestones) }}
 </section>
 {% endif %}
+
+<section class="panel panel-flush" id="innings">
+  <header class="panel-head stats-head">
+    <h2>Recent innings</h2>
+    <a class="btn btn-primary btn-small" href="{{ url_for('players.add_innings', player_id=player.id) }}">{{ icon('plus', 16) }} Add innings</a>
+  </header>
+
+  <div class="innings-top">
+    {{ form_chart(form_data) }}
+    {% if not form_data.empty %}
+      <div class="form-side">
+        <ul class="form-stats">
+          {% for label, value in form_data.summary %}
+            <li><span>{{ label }}</span><b>{{ value }}</b></li>
+          {% endfor %}
+        </ul>
+        {% if form_data.trend %}
+          <p class="trend trend-{{ form_data.trend|lower }}">Trend: {{ form_data.trend }}</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  {% if recent %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Format</th>
+            <th>Opponent</th>
+            <th class="num">Runs</th>
+            <th class="num">Balls</th>
+            <th class="num hide-sm">SR</th>
+            <th class="num hide-sm">4s</th>
+            <th class="num hide-sm">6s</th>
+            <th class="col-actions"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for i in recent %}
+            <tr>
+              <td>{{ i.played_on.strftime('%d %b %Y') }}</td>
+              <td><span class="tag tag-dark">{{ i.format_key|upper }}</span></td>
+              <td>{{ i.opponent or '-' }}</td>
+              <td class="num"><strong>{{ i.score_label }}</strong></td>
+              <td class="num">{{ i.balls }}</td>
+              <td class="num hide-sm">{{ '%.2f'|format(i.strike_rate) if i.strike_rate is not none else '-' }}</td>
+              <td class="num hide-sm">{{ i.fours }}</td>
+              <td class="num hide-sm">{{ i.sixes }}</td>
+              <td class="col-actions">
+                <form method="post" class="inline-form"
+                      action="{{ url_for('players.delete_innings', player_id=player.id, innings_id=i.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <a class="icon-btn" href="{{ url_for('players.edit_innings', player_id=player.id, innings_id=i.id) }}" aria-label="Edit innings" title="Edit">{{ icon('edit', 18) }}</a>
+                  <button class="icon-btn icon-btn-danger" type="submit"
+                          data-confirm="Delete this innings of {{ i.score_label }}? This cannot be undone."
+                          data-confirm-title="Delete innings?" data-confirm-label="Delete"
+                          aria-label="Delete innings" title="Delete">{{ icon('trash', 18) }}</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="stat-note muted small">
+      Showing the latest {{ recent|length }}{% if innings_total > recent|length %} of {{ innings_total }}{% endif %}.
+      This log is separate from the career statistics, so nothing is counted twice.
+    </p>
+  {% else %}
+    <div class="stats-empty">
+      {{ icon('activity', 20) }}
+      <span>No innings logged yet. Use <strong>Add innings</strong> to record recent scores and see form.</span>
+    </div>
+  {% endif %}
+</section>
 
 <section class="panel panel-flush" id="stats">
   <header class="panel-head stats-head">
