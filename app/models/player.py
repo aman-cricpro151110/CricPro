@@ -63,6 +63,13 @@ class Player(OwnerMixin, db.Model):
         passive_deletes=True,
     )
 
+    team_links = db.relationship(
+        "TeamPlayer",
+        back_populates="player",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
     @property
     def initials(self) -> str:
         parts = self.full_name.split()

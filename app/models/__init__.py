@@ -4,6 +4,8 @@ from app.models.mixins import OwnerMixin
 from app.models.player import Player
 from app.models.player_innings import PlayerInnings
 from app.models.player_stats import PlayerStatsBaseline
+from app.models.team import Team
+from app.models.team_player import TeamPlayer
 from app.models.user import User
 
 __all__ = [
@@ -12,5 +14,7 @@ __all__ = [
     "Player",
     "PlayerInnings",
     "PlayerStatsBaseline",
+    "Team",
+    "TeamPlayer",
     "User",
 ]
