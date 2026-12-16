@@ -39,6 +39,8 @@ class Config:
     GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
     GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
 
+    MAX_CONTENT_LENGTH = 4 * 1024 * 1024
+
 
 class DevelopmentConfig(Config):
     DEBUG = True

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "components/icons.html" import icon %}
-{% from "components/ui.html" import page_header, pager, role_badge %}
+{% from "components/ui.html" import page_header, pager, role_badge, avatar %}
 {% block title %}Players · CricPro{% endblock %}
 {% block page_title %}Players{% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/players.js') }}" defer></script>{% endblock %}
@@ -82,7 +82,7 @@
                 <td class="col-check"><input class="check-box" type="checkbox" name="ids" value="{{ p.id }}" data-select-row aria-label="Select {{ p.full_name }}"></td>
                 <td>
                   <div class="person">
-                    <span class="avatar-sq av-{{ p.id % 6 }}">{{ p.initials }}</span>
+                    {{ avatar(p) }}
                     <div class="person-text">
                       <a class="person-link" href="{{ url_for('players.profile', player_id=p.id) }}">{{ p.full_name }}{% if p.is_archived %} <em class="tag">Archived</em>{% endif %}</a>
                       {% if p.nickname %}<small>{{ p.nickname }}</small>{% endif %}

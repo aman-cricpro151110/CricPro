@@ -1,7 +1,17 @@
 """Players: list, add, edit, profile, stats, archive, delete, bulk actions and export."""
 from datetime import date
 
-from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
+from flask import (
+    Blueprint,
+    Response,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    url_for,
+)
 from flask_login import current_user, login_required
 
 from app.models.player import (
@@ -15,6 +25,7 @@ from app.models.player import (
 from app.rules import FORMAT_KEYS, FORMAT_LABELS
 from app.services import player_charts, stats_export, stats_tables
 from app.services import player_import_service as import_svc
+from app.services import player_photo_service as photo_svc
 from app.services import player_service as svc
 from app.services import player_stats_service as stats_svc
 from app.services.auth_service import record_audit
@@ -420,3 +431,40 @@ def export_all():
         mimetype=mimetype,
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+# ----------------------------------------------------------------- photos
+
+
+@bp.get("/players/<int:player_id>/photo")
+@login_required
+def photo(player_id: int):
+    """The player's picture, only for the account that owns the player."""
+    player = Player.get_owned_or_404(player_id)
+    path = photo_svc.path_for(player.photo_filename)
+    if path is None or not path.is_file():
+        abort(404)
+    response = send_file(path, mimetype="image/jpeg")
+    response.headers["Cache-Control"] = "private, max-age=86400"
+    return response
+
+
+@bp.post("/players/<int:player_id>/photo")
+@login_required
+def upload_photo(player_id: int):
+    player = Player.get_owned_or_404(player_id)
+    try:
+        photo_svc.save_photo(player, request.files.get("photo"), ip_address=request.remote_addr)
+    except photo_svc.PhotoError as exc:
+        flash(str(exc), "error")
+    else:
+        flash("Photo updated.", "success")
+    return redirect(url_for("players.profile", player_id=player.id))
+
+
+@bp.post("/players/<int:player_id>/photo/remove")
+@login_required
+def remove_photo(player_id: int):
+    player = Player.get_owned_or_404(player_id)
+    if photo_svc.remove_photo(player, ip_address=request.remote_addr):
+        flash("Photo removed.", "info")
+    return redirect(url_for("players.profile", player_id=player.id))

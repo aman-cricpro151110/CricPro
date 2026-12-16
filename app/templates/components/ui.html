@@ -43,3 +43,12 @@
 </nav>
 {% endif %}
 {%- endmacro %}
+
+{# A player's picture, or their initials when there is none. #}
+{% macro avatar(p, size='') -%}
+{% if p.photo_filename %}
+<img class="avatar-sq avatar-img {{ size }}" src="{{ url_for('players.photo', player_id=p.id, v=p.photo_filename[:12]) }}" alt="" loading="lazy">
+{% else %}
+<span class="avatar-sq {{ size }} av-{{ p.id % 6 }}">{{ p.initials }}</span>
+{% endif %}
+{%- endmacro %}

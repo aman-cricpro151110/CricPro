@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "components/icons.html" import icon %}
-{% from "components/ui.html" import role_badge %}
+{% from "components/ui.html" import role_badge, avatar %}
 {% from "components/stats_table.html" import stats_table %}
 {% from "components/charts.html" import bar_chart, donut_chart %}
 {% set tab_icons = {'batting': 'target', 'bowling': 'ball', 'fielding': 'shield-check'} %}
@@ -20,7 +20,7 @@
 
 <section class="panel profile-card">
   <div class="profile-top">
-    <span class="avatar-sq avatar-xl av-{{ player.id % 6 }}">{{ player.initials }}</span>
+    {{ avatar(player, 'avatar-xl') }}
     <div class="profile-id">
       <h1>{{ player.full_name }}{% if player.jersey_number is not none %} <span class="jersey jersey-lg">#{{ player.jersey_number }}</span>{% endif %}</h1>
       <p class="muted">{% if player.nickname %}&ldquo;{{ player.nickname }}&rdquo; &middot; {% endif %}{{ role_badge(player) }}</p>
@@ -41,6 +41,22 @@
       </form>
     </div>
   </div>
+
+    <form method="post" enctype="multipart/form-data" class="photo-form"
+        action="{{ url_for('players.upload_photo', player_id=player.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="btn btn-outline-dark btn-small photo-pick">
+      {{ icon('upload', 16) }} {{ 'Change photo' if player.photo_filename else 'Add photo' }}
+      <input class="file-hidden" type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-autosubmit>
+    </label>
+    {% if player.photo_filename %}
+      <button class="btn btn-quiet btn-small" type="submit"
+              formaction="{{ url_for('players.remove_photo', player_id=player.id) }}"
+              data-confirm="Remove this photo? The initials will show instead."
+              data-confirm-title="Remove photo?" data-confirm-label="Remove">{{ icon('trash', 16) }} Remove</button>
+    {% endif %}
+    <small class="muted">JPEG, PNG or WebP, up to 2 MB. It is cropped to a square.</small>
+  </form>
 
   <dl class="details profile-details">
     <dt>Role</dt><dd>{{ player.role_label }}</dd>

@@ -16,6 +16,7 @@ from app.models.player import (
     ROLES,
     Player,
 )
+from app.services import player_photo_service as photos
 from app.services.auth_service import record_audit
 
 PER_PAGE = 20
@@ -311,6 +312,7 @@ def delete_players(ids: list[int], ip_address: str | None = None) -> tuple[int, 
     Returns (deleted, archived_instead).
     """
     deleted = archived = 0
+    photo_files: list[str] = []
     for player in _owned(ids):
         if is_player_used(player):
             if not player.is_archived:
@@ -318,6 +320,8 @@ def delete_players(ids: list[int], ip_address: str | None = None) -> tuple[int, 
             archived += 1
             action = "player_archived"
         else:
+            if player.photo_filename:
+                photo_files.append(player.photo_filename)
             db.session.delete(player)
             deleted += 1
             action = "player_deleted"
@@ -331,6 +335,8 @@ def delete_players(ids: list[int], ip_address: str | None = None) -> tuple[int, 
             commit=False,
         )
     db.session.commit()
+    for filename in photo_files:
+        photos.delete_file(filename)
     return deleted, archived
 
 

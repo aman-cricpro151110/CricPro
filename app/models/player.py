@@ -38,6 +38,7 @@ class Player(OwnerMixin, db.Model):
     full_name = db.Column(db.String(100), nullable=False)
     nickname = db.Column(db.String(50), nullable=True)
     jersey_number = db.Column(db.Integer, nullable=True)
+    photo_filename = db.Column(db.String(64), nullable=True)
     date_of_birth = db.Column(db.Date, nullable=True)
     role = db.Column(db.String(20), nullable=False, default="batter")
     batting_hand = db.Column(db.String(10), nullable=False, default="right")
